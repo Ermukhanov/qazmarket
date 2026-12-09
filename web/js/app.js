@@ -75,7 +75,7 @@ function landing() {
             h('p', { class: 'eyebrow' }, 'Мүмкіндіктер картасы'),
             h('h1', null, 'Әр баланың ', h('span', { class: 'hl' }, 'өз мүмкіндігі'), ' бар!'),
             h('p', { class: 'lead' }, 'Бала әлеуетін таны. Мүмкіндігін дамыт. Болашағына жол аш.'),
-            h('p', { class: 'steps-line' }, ['Байқау', 'Анықтау', 'Дамыту', 'Қолдау', 'Нәтиже'].map((s, i) => [i ? h('i', null, '•') : null, h('span', null, s)]))),
+            h('p', { class: 'steps-line' }, ['Байқау', 'Анықтау', 'Дамыту', 'Қолдау', 'Нәтиже'].join(' · '))),
           h('div', { class: 'land-art', 'aria-hidden': 'true' }, heroArt())),
         h('section', { class: 'role-pick', 'aria-labelledby': 'rp' },
           h('h2', { id: 'rp' }, 'Жеке кабинетке кіру'),
@@ -86,11 +86,17 @@ function landing() {
       h('footer', { class: 'land-foot' }, h('p', null, 'MÜMKINDIK — баланың жеке әлеуетін анықтау, дамыту және жүзеге асыруға арналған үшжақты цифрлық экожүйе.'))));
 }
 
+// Нақты интерфейстің үлгісі (сурет емес): оқушы карточкасы қалай көрінетінін көрсетеді
 function heroArt() {
-  // Мүмкіндіктер картасы: ортада бала, айналасында 6 даму бағыты
-  const dirs = Object.values(app.schema.DIRECTIONS);
-  return h('div', { class: 'orbit' }, h('div', { class: 'orbit-core' }, icon('sparkle'), h('b', null, 'Менің әлеуетім')),
-    dirs.map((d, i) => h('span', { class: 'orbit-item o' + i, style: { '--i': i } }, icon('dir-' + Object.keys(app.schema.DIRECTIONS)[i]), d.title)));
+  const rows = [['Шығармашылық', 85, 15, '#c04bd6'], ['Танымдық қабілет', 68, 13, '#6d5ce8'], ['Қарым-қатынас', 58, 18, '#2f8fe6'], ['Эмоциялық даму', 60, 15, '#e5484d']];
+  return h('div', { class: 'preview' },
+    h('div', { class: 'pv-card' },
+      h('div', { class: 'pv-head' }, h('span', { class: 'pv-ava' }, 'АН'), h('div', null, h('b', null, 'Айбек, 5 сынып'), h('small', null, 'Даму жолы: Қолдау')), h('span', { class: 'pv-tag' }, '+15 апта сайын')),
+      h('div', { class: 'pv-bars' }, rows.map(([t, v, d, c]) => h('div', { class: 'pv-row' },
+        h('span', null, t), h('div', { class: 'pv-bar' }, h('i', { style: { width: v + '%', background: c } })), h('b', null, v + '%', h('em', null, '+' + d))))),
+      h('div', { class: 'pv-next' }, icon('flag'), h('span', null, h('small', null, 'Ортақ мақсат'), h('b', null, 'Достарыммен еркін сөйлесу')))),
+    h('div', { class: 'pv-chip c1' }, icon('heart'), 'Психологтан ұсыныс'),
+    h('div', { class: 'pv-chip c2' }, icon('check'), 'Тапсырма орындалды'));
 }
 
 function brand(href = '#/') {

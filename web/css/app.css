@@ -624,3 +624,45 @@ details summary { cursor: pointer; color: var(--accent); font-weight: 600; font-
 .hub-body > .page-head:has(.btn) .sub { display: none; }
 .consent { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; color: var(--mut); margin-top: 2px !important; }
 .consent .ic { width: 15px; height: 15px; color: var(--mint); }
+
+/* Басты бет v3: сызба-шеңбер орнына нақты интерфейс үлгісі */
+.steps-line { display: block; margin-top: 14px; font-weight: 600; color: var(--mut); font-size: .9rem; letter-spacing: .02em; }
+.preview { position: relative; width: min(100%, 420px); margin: auto; padding: 24px 0; }
+.pv-card { background: #fff; border: 1px solid var(--line); border-radius: 24px; padding: 20px; box-shadow: 0 30px 60px -20px rgba(40, 30, 120, .25), 0 2px 6px rgba(0, 0, 0, .04); display: grid; gap: 16px; transform: rotate(-1.5deg); }
+.pv-head { display: flex; align-items: center; gap: 12px; }
+.pv-head b, .pv-head small { display: block; }
+.pv-head small { color: var(--mut); font-size: .8rem; }
+.pv-ava { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, #8ed1fc, #3b82f6); color: #fff; font-weight: 800; }
+.pv-tag { margin-left: auto; background: var(--mint-soft); color: #0b7356; font-size: .72rem; font-weight: 750; padding: 4px 9px; border-radius: 999px; white-space: nowrap; }
+.pv-bars { display: grid; gap: 12px; }
+.pv-row { display: grid; grid-template-columns: 118px 1fr 64px; align-items: center; gap: 10px; font-size: .82rem; }
+.pv-row b { text-align: right; font-size: .85rem; }
+.pv-row em { font-style: normal; color: #0b7356; font-size: .7rem; margin-left: 4px; }
+.pv-bar { height: 8px; border-radius: 8px; background: var(--soft); overflow: hidden; }
+.pv-bar i { display: block; height: 100%; border-radius: 8px; }
+.pv-next { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 14px; background: var(--brand-soft); color: var(--brand); }
+.pv-next b, .pv-next small { display: block; }
+.pv-next small { font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 800; }
+.pv-next b { color: var(--ink); font-size: .92rem; }
+.pv-chip { position: absolute; display: flex; align-items: center; gap: 6px; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 9px 12px; font-size: .8rem; font-weight: 650; box-shadow: 0 12px 30px -10px rgba(40, 30, 120, .25); }
+.pv-chip.c1 { top: 0; right: -14px; color: #e0497a; }
+.pv-chip.c2 { bottom: 0; left: -14px; color: #0b7356; }
+.pv-chip span, .pv-chip { white-space: nowrap; }
+@media (max-width: 860px) {
+  .land-art { display: none; }
+  .land-hero { padding-top: 8px; }
+  .land-copy h1 { font-size: 2.3rem; }
+  .role-pick h2 { margin-top: 18px; }
+}
+@media (max-width: 860px) {
+  .role-cards { gap: 10px; }
+  .role-card { grid-template-columns: auto 1fr auto; align-items: center; gap: 2px 14px; padding: 14px 16px; border-radius: 20px; }
+  .role-card::after { display: none; }
+  .role-card .rc-ic { grid-row: span 2; width: 48px; height: 48px; border-radius: 15px; margin: 0; }
+  .role-card b { font-size: 1.15rem; }
+  .role-card small { grid-column: 2; font-size: .68rem; }
+  .role-card p { display: none; }
+  .role-card .rc-go { grid-column: 3; grid-row: 1 / span 2; font-size: 0; }
+  .role-card .rc-go .ic { font-size: 16px; width: 22px; height: 22px; }
+  .role-pick h2 { text-align: left; font-size: 1.1rem; }
+}
