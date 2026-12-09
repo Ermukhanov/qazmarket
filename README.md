@@ -20,8 +20,9 @@ Node.js 22.5+ қажет (кіріктірілген `node:sqlite`).
 | `PORT` | Порт (әдепкі 3000) |
 | `DATA_DIR` | База мен медиа файлдар папкасы (хостингте тұрақты дискке қойыңыз) |
 | `DEMO_MODE=1` | Алғашқы іске қосуда мысал деректер мен демо аккаунттар (`oqushy`, `ata`, `aleumettik`, `psixolog`, `mugalim`, құпиясөз `mumkindik`) |
-| `DEEPSEEK_API_KEY` | ЖИ-көмекші кілті |
-| `AI_MODEL` | Модель (әдепкі `deepseek-flash`) |
+| `ANTHROPIC_API_KEY` | ЖИ-көмекші кілті (Claude, басым) |
+| `DEEPSEEK_API_KEY` | Балама ЖИ кілті (DeepSeek) |
+| `AI_MODEL` | Модель (әдепкі `claude-haiku-5-5` немесе `deepseek-flash`) |
 | `TRUST_PROXY=1` | Хостинг прокси артында (Railway) |
 | `MAX_UPLOAD_MB` | Галереяға жүктеу шегі (әдепкі 200) |
 

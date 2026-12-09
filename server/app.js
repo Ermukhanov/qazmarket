@@ -112,7 +112,7 @@ function createApp(db, { mediaDir }) {
   }
 
   // ---------- жалпы ----------
-  app.get('/api/health', (req, res) => res.json({ ok: true, ai: !!(process.env.DEEPSEEK_API_KEY || process.env.OPENAI_API_KEY) }));
+  app.get('/api/health', (req, res) => res.json({ ok: true, ai: !!(process.env.ANTHROPIC_API_KEY || process.env.DEEPSEEK_API_KEY) }));
   app.get('/api/schema', (req, res) => res.json(S));
   app.get('/api/demo', (req, res) => res.json(process.env.DEMO_MODE === '1' ? {
     demo: true, password: 'mumkindik',

@@ -23,9 +23,36 @@ function systemPrompt(user, context) {
   return p;
 }
 
+// Anthropic (Claude) кілті болса — Claude, әйтпесе DeepSeek
+async function askClaude({ user, messages, context }) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 45000);
+  try {
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      signal: ctrl.signal,
+      headers: { 'content-type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({ model: process.env.AI_MODEL || 'claude-haiku-5-5', max_tokens: 900, system: systemPrompt(user, context), messages }),
+    });
+    if (!r.ok) {
+      const t = await r.text().catch(() => '');
+      console.error('AI error', r.status, t.slice(0, 300));
+      throw new Error(r.status === 401 ? 'ЖИ кілті жарамсыз' : r.status === 429 ? 'ЖИ бос емес, сәлден соң қайталаңыз' : 'ЖИ уақытша жауап бере алмады');
+    }
+    const j = await r.json();
+    const text = (j.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('').trim();
+    if (!text) throw new Error('ЖИ бос жауап қайтарды');
+    return text;
+  } catch (e) {
+    if (e.name === 'AbortError') throw new Error('ЖИ ұзақ жауап бермеді, қайталап көріңіз');
+    throw e;
+  } finally { clearTimeout(timer); }
+}
+
 async function askAI({ user, messages, context }) {
+  if (process.env.ANTHROPIC_API_KEY) return askClaude({ user, messages, context });
   const key = process.env.DEEPSEEK_API_KEY;
-  if (!key) throw new Error('ЖИ-көмекші әлі қосылмаған: серверде DEEPSEEK_API_KEY кілті жоқ');
+  if (!key) throw new Error('ЖИ-көмекші әлі қосылмаған: серверде ANTHROPIC_API_KEY немесе DEEPSEEK_API_KEY кілті жоқ');
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 45000);
   try {

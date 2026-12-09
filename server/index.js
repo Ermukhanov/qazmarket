@@ -12,5 +12,5 @@ const app = createApp(db, { mediaDir: path.join(DATA_DIR, 'media') });
 const port = Number(process.env.PORT || 3000);
 app.listen(port, '0.0.0.0', () => {
   console.log(`MÜMKINDIK: http://localhost:${port}`);
-  console.log(`ЖИ-көмекші: ${process.env.DEEPSEEK_API_KEY ? 'қосулы' : 'кілт жоқ (DEEPSEEK_API_KEY)'}`);
+  console.log(`ЖИ-көмекші: ${(process.env.ANTHROPIC_API_KEY || process.env.DEEPSEEK_API_KEY) ? 'қосулы' : 'кілт жоқ (DEEPSEEK_API_KEY)'}`);
 });
