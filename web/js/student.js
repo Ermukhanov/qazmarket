@@ -1,7 +1,7 @@
 // 1-профиль: ОҚУШЫ — «Менің мүмкіндіктерім»
 import { h, fill, icon, api, toast, busy, field, input, textarea, select, hints, formData, when, dateOnly, empty } from './ui.js';
 import { app } from './state.js';
-import { avatar, AVATAR_KEYS, devMap, routeStepper, thread, pageHead, galleryPage, aiPage, authorLabel, subName } from './parts.js';
+import { avatar, AVATAR_KEYS, devMap, routeStepper, thread, pageHead, galleryPage, aiPage, authorLabel, subName, hub, onboarding, groupCard } from './parts.js';
 
 const TILES = [
   ['page', 'Менің парақшам', 'user', 'Мен туралы, ұраным, арманым'],
@@ -15,7 +15,16 @@ const TILES = [
   ['map', 'Менің даму картам', 'map', 'Менің әлеуетім'],
   ['messages', 'Хабарламалар', 'chat', 'Мамандар мен ата-анаммен'],
 ];
-export const STUDENT_NAV = [['', 'Басты', 'home'], ...TILES.map(([k, t, i]) => [k, t, i]), ['gallery', 'Галерея', 'image'], ['ai', 'ЖИ-көмекші', 'sparkle']];
+// Бөлімдер 4 топқа біріктірілген: алғаш кірген бала адаспайды
+const GROUPS = {
+  me: { title: 'Мен', sub: 'Өзің туралы: парақшаң, қабілеттерің, қызығушылықтарың, жетістіктерің.', tabs: [['page', 'Парақшам', 'user'], ['abilities', 'Қабілеттерім', 'star'], ['interests', 'Қызығушылықтарым', 'heart'], ['achievements', 'Жетістіктерім', 'trophy']] },
+  grow: { title: 'Дамуым', sub: 'Даму картаң, мақсаттарың және даму бағытың.', tabs: [['map', 'Даму картам', 'map'], ['direction', 'Даму бағытым', 'route']] },
+  day: { title: 'Менің күнім', sub: 'Көңіл күйің мен тапсырмаларың.', tabs: [['mood', 'Көңіл күйім', 'smile'], ['tasks', 'Тапсырмаларым', 'list']] },
+  talk: { title: 'Байланыс', sub: 'Мамандар мен ата-анаңа жаз немесе көмек сұра.', tabs: [['help', 'Маған қолдау керек', 'hand'], ['messages', 'Хабарламалар', 'chat']] },
+};
+const GROUP_OF = Object.fromEntries(Object.entries(GROUPS).flatMap(([g, d]) => d.tabs.map(([k]) => [k, g])));
+export const STUDENT_NAV = [['', 'Басты', 'home'], ['me', 'Мен', 'user'], ['grow', 'Дамуым', 'map'], ['day', 'Менің күнім', 'smile'], ['talk', 'Байланыс', 'chat'], ['gallery', 'Галерея', 'image'], ['ai', 'ЖИ-көмекші', 'sparkle']];
+export const STUDENT_TABS = [['', 'Басты', 'home'], ['me', 'Мен', 'user'], ['grow', 'Дамуым', 'map'], ['gallery', 'Галерея', 'image']];
 
 const MOOD_ICONS = { 1: 'mood-1', 2: 'mood-2', 3: 'mood-3', 4: 'mood-4', 5: 'mood-5' };
 
@@ -27,14 +36,16 @@ export async function studentView(root, route) {
   const data = await api('/student/' + id);
   const reload = () => studentView(root, route);
   const S = app.schema;
-  if (!page) return home(root, data);
-  if (S.STUDENT_SECTIONS[page]) return section(root, data, page);
-  if (page === 'mood') return mood(root, data, reload);
-  if (page === 'tasks') return tasks(root, data, reload);
-  if (page === 'help') return help(root, data, reload);
-  if (page === 'map') return mapPage(root, data);
-  if (page === 'messages') return fill(root, pageHead('Хабарламалар', 'Мұғалім, психолог, әлеуметтік педагог және ата-анаңмен сөйлесу.', null, '#/'), h('section', { class: 'card' }, thread(id, data.messages, reload)));
-  return home(root, data);
+  if (!page || (!GROUPS[page] && !GROUP_OF[page])) return home(root, data);
+  const group = GROUPS[page] ? page : GROUP_OF[page];
+  const tab = GROUPS[page] ? (route[1] || GROUPS[page].tabs[0][0]) : page;
+  const body = hub(root, { ...GROUPS[group], base: group, active: tab });
+  if (S.STUDENT_SECTIONS[tab]) return section(body, data, tab);
+  if (tab === 'mood') return mood(body, data, reload);
+  if (tab === 'tasks') return tasks(body, data, reload);
+  if (tab === 'help') return help(body, data, reload);
+  if (tab === 'map') return mapPage(body, data);
+  if (tab === 'messages') return fill(body, h('section', { class: 'card' }, thread(id, data.messages, reload)));
 }
 
 function home(root, data) {
@@ -42,28 +53,28 @@ function home(root, data) {
   const lastMood = data.moods?.[0];
   const todayDone = !!lastMood && new Date(lastMood.created_at.replace(' ', 'T') + 'Z').toDateString() === new Date().toDateString();
   const openTasks = data.tasks.filter((t) => t.status !== 'done');
-  const goals = data.goals.filter((g) => g.status === 'active');
+  const openHelp = (data.help || []).filter((x) => x.reply && x.status === 'answered').length;
+  const filled = Object.keys(app.schema.STUDENT_SECTIONS).filter((k) => data.sections[k]).length;
+  // Бір ғана «келесі қадам»: бала не істеу керегін бірден көреді
+  let next = null;
+  if (!data.sections.page) next = ['Өзің туралы жаз', 'Парақшаңды толтыр: ұраның мен арманың.', '#/me/page', 'user'];
+  else if (openTasks.length) next = [openTasks[0].title, openTasks[0].kind + (openTasks[0].due ? ' · ' + dateOnly(openTasks[0].due) + ' дейін' : ''), '#/day/tasks', 'list'];
+  else if (filled < 4) next = ['Қабілеттеріңді жаз', 'Не жақсы істейтініңді айт.', '#/me/abilities', 'star'];
   fill(root,
-    h('section', { class: 'hero role-student' },
-      h('div', { class: 'hero-main' },
-        avatar(app.me.name, p.avatar, 72),
-        h('div', null,
-          h('p', { class: 'eyebrow' }, 'Менің мүмкіндіктерім'),
-          h('h1', { tabindex: '-1' }, 'Сәлем, ' + app.me.name.split(' ')[0] + '!'),
-          p.motto ? h('p', { class: 'motto' }, '«' + p.motto + '»') : h('a', { class: 'link', href: '#/page' }, 'Өз ұраныңды жаз →'))),
-      h('div', { class: 'mood-quick' },
-        h('b', null, todayDone ? 'Рақмет! Көңіл күйің жазылды' : 'Бүгін көңіл күйің қалай?'),
-        h('div', { class: 'mood-row' }, Object.entries(app.schema.MOODS).map(([v, t]) => h('a', { class: 'mood-btn m' + v, href: '#/mood?m=' + v, 'aria-label': t, title: t }, icon(MOOD_ICONS[v])))))),
-    h('div', { class: 'grid-2' },
-      h('section', { class: 'card' },
-        h('div', { class: 'card-head' }, h('h3', null, 'Менің тапсырмаларым'), h('a', { class: 'link', href: '#/tasks' }, 'Барлығы')),
-        openTasks.length ? h('ul', { class: 'list' }, openTasks.slice(0, 3).map((t) => h('li', null, h('a', { href: '#/tasks' }, icon('list'), h('span', null, h('b', null, t.title), h('small', null, t.kind + (t.due ? ' · ' + dateOnly(t.due) + ' дейін' : ''))), statusPill(t.status))))) : empty('Барлық тапсырма орындалды. Жарайсың!', 'check')),
-      h('section', { class: 'card' },
-        h('div', { class: 'card-head' }, h('h3', null, 'Менің мақсаттарым'), h('a', { class: 'link', href: '#/map' }, 'Даму картам')),
-        goals.length ? h('ul', { class: 'list' }, goals.slice(0, 3).map((g) => h('li', null, h('span', { class: 'li' }, icon('flag'), h('span', null, h('b', null, g.title), g.actions.student ? h('small', null, 'Мен: ' + g.actions.student) : null))))) : empty('Мақсаттарыңды мамандармен бірге қоясың.', 'flag'))),
-    h('h2', { class: 'section-title' }, 'Менің бөлімдерім'),
-    h('div', { class: 'tiles' }, TILES.map(([k, t, i, sub]) => h('a', { class: 'tile t-' + k, href: '#/' + k }, h('span', { class: 'tile-ic' }, icon(i)), h('b', null, t), h('small', null, sub)))),
-    h('section', { class: 'card' }, h('div', { class: 'card-head' }, h('h3', null, 'Менің даму жолым')), routeStepper(data.student.route_stage)));
+    h('section', { class: 'hello' },
+      avatar(app.me.name, p.avatar, 56),
+      h('div', null, h('h1', { tabindex: '-1' }, 'Сәлем, ' + app.me.name.split(' ')[0] + '!'), h('p', { class: 'mut' }, p.motto ? '«' + p.motto + '»' : 'Бүгін не жасаймыз?'))),
+    onboarding('student', [['Өзің туралы жаз — «Мен»', '#/me/page'], ['Көңіл күйіңді белгіле', '#/day/mood'], ['Даму картаңды қара', '#/grow/map']]),
+    h('section', { class: 'card mood-card' },
+      h('b', null, todayDone ? 'Рақмет! Бүгінгі көңіл күйің жазылды' : 'Бүгін көңіл күйің қалай?'),
+      h('div', { class: 'mood-row' }, Object.entries(app.schema.MOODS).map(([v, t]) => h('a', { class: 'mood-btn m' + v, href: '#/day/mood?m=' + v, 'aria-label': t, title: t }, icon(MOOD_ICONS[v]))))),
+    next ? h('a', { class: 'next-card', href: next[2] }, h('span', { class: 'next-ic' }, icon(next[3])), h('span', null, h('small', null, 'Келесі қадам'), h('b', null, next[0]), h('span', { class: 'mut' }, next[1])), icon('arrow-right')) : null,
+    h('div', { class: 'gcards' },
+      groupCard('#/me', 'user', 'Мен', 'Парақшам, қабілеттерім, қызығушылықтарым', 'violet', filled ? filled + '/5' : null),
+      groupCard('#/grow', 'map', 'Дамуым', 'Даму картам және мақсаттарым', 'blue'),
+      groupCard('#/day', 'smile', 'Менің күнім', 'Көңіл күйім мен тапсырмаларым', 'green', openTasks.length ? openTasks.length + ' тапсырма' : null),
+      groupCard('#/talk', 'hand', 'Байланыс', 'Көмек сұрау және хабарламалар', 'pink', openHelp ? openHelp + ' жауап' : null)),
+    h('a', { class: 'strip', href: '#/gallery' }, icon('image'), h('span', null, 'Галерея — барлық оқушылардың жұмыстары'), icon('arrow-right')));
 }
 
 function statusPill(s) {
@@ -151,7 +162,7 @@ function mood(root, data, reload) {
     busy(save, async () => {
       await api(`/student/${app.me.id}/mood`, { body: { mood: val, feeling: feeling.value, joy: joy.value, need_help: need.value } });
       toast('Рақмет! Сезіміңді айтқаның — керемет');
-      location.hash = '#/mood'; reload();
+      location.hash = '#/day/mood'; reload();
     });
   } }, h('h3', null, 'Бүгінгі көңіл күйім'), picker, field('Өзімді қалай сезінемін?', feeling), field('Маған не қуаныш сыйлайды?', joy), field('Өз сезімімді білдіру / көмек қажет пе?', need), save);
   const hist = data.moods || [];

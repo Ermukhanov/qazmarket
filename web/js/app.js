@@ -1,9 +1,9 @@
 // Қосымшаның қаңқасы: басты бет, кіру, рөлдік кабинеттер, навигация, қолжетімділік.
 import { h, fill, icon, api, toast, busy, field, input } from './ui.js';
 import { app } from './state.js';
-import { studentView, STUDENT_NAV } from './student.js';
-import { parentView, PARENT_NAV } from './parent.js';
-import { specialistView, SPECIALIST_NAV } from './specialist.js';
+import { studentView, STUDENT_NAV, STUDENT_TABS } from './student.js';
+import { parentView, PARENT_NAV, PARENT_TABS } from './parent.js';
+import { specialistView, SPECIALIST_NAV, SPECIALIST_TABS } from './specialist.js';
 import { avatar, subName, openAI } from './parts.js';
 
 const ROLES = {
@@ -82,8 +82,7 @@ function landing() {
           h('div', { class: 'role-cards' }, Object.entries(ROLES).map(([k, r]) => h('a', { class: 'role-card rc-' + k, href: '#/login/' + k },
             h('span', { class: 'rc-ic' }, icon(r.icon)), h('b', null, r.title), h('small', null, r.sub), h('p', null, r.text), h('span', { class: 'rc-go' }, 'Кіру', icon('arrow-right')))))),
         h('section', { class: 'land-route' }, h('h2', null, 'Жеке әлеуетті дамыту маршруты'),
-          h('ol', { class: 'route-line' }, app.schema.ROUTE.map((s, i) => h('li', null, h('span', null, i + 1), h('b', null, s.title), h('small', null, s.text))))),
-        h('section', { class: 'land-feats' }, feats.map(([i, t, d], n) => h('article', null, h('span', { class: 'num' }, '0' + (n + 1)), icon(i), h('b', null, t), h('p', null, d))))),
+          h('ol', { class: 'route-line' }, app.schema.ROUTE.map((s, i) => h('li', null, h('span', null, i + 1), h('b', null, s.title), h('small', null, s.text)))))),
       h('footer', { class: 'land-foot' }, h('p', null, 'MÜMKINDIK — баланың жеке әлеуетін анықтау, дамыту және жүзеге асыруға арналған үшжақты цифрлық экожүйе.'))));
 }
 
@@ -141,10 +140,9 @@ function buildShell() {
     h('span', { class: 'role-badge r-' + role }, icon(ROLES[role].icon), roleLabel),
     h('div', { class: 'top-tools' }, a11yButtons(), h('button', { class: 'icon-btn ai-btn', type: 'button', 'aria-label': 'ЖИ-көмекші', title: 'ЖИ-көмекші', onclick: () => openAI({ studentId: role === 'student' ? app.me.id : undefined }) }, icon('sparkle'))));
   const main = h('main', { id: 'main', class: 'main', tabindex: '-1' });
-  const tabsKeys = role === 'specialist' ? [['', 'Басты', 'home'], ['students', 'Оқушылар', 'users'], ['gallery', 'Галерея', 'image'], ['ai', 'ЖИ', 'sparkle']]
-    : [['', 'Басты', 'home'], [role === 'student' ? 'map' : 'dynamics', role === 'student' ? 'Картам' : 'Даму', role === 'student' ? 'map' : 'chart'], ['gallery', 'Галерея', 'image'], ['ai', 'ЖИ', 'sparkle']];
+  const tabsKeys = role === 'student' ? STUDENT_TABS : role === 'parent' ? PARENT_TABS : SPECIALIST_TABS;
   const bottom = h('nav', { class: 'bottom', 'aria-label': 'Негізгі мәзір' }, tabsKeys.map(([k, t, i]) => h('a', { href: '#/' + k, 'data-nav': k }, icon(i), h('span', null, t))),
-    h('button', { type: 'button', onclick: openMenu }, icon('menu'), h('span', null, 'Мәзір')));
+    h('button', { type: 'button', onclick: openMenu }, icon('menu'), h('span', null, 'Тағы')));
   fill(root, h('div', { class: 'shell role-' + role }, side, h('div', { class: 'content' }, top, main), bottom));
   return { main };
 }

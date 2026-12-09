@@ -503,3 +503,122 @@ details summary { cursor: pointer; color: var(--accent); font-weight: 600; font-
 .li > span > b, .li > span > small { display: block; }
 .li > span > small { color: var(--mut); font-size: .82rem; }
 .li > .ic { color: var(--accent); }
+
+/* =====================================================================
+   v2: минимализм, Trello стиліндегі таза карточкалар, телефонда — қосымша
+   ===================================================================== */
+:root { --bg: #f3f4f7; --line: #e7e9ef; --shadow: 0 1px 2px rgba(23, 28, 45, .05); --r: 18px; }
+.card { border: 1px solid var(--line); box-shadow: var(--shadow); }
+.main > * + *, .tab-body > * + *, .hub-body > * + * { margin-top: 14px; }
+
+/* сәлемдесу */
+.hello { display: flex; align-items: center; gap: 14px; padding: 6px 0 4px; }
+.hello h1 { font-size: clamp(1.5rem, 2.4vw, 1.9rem); }
+.hello .child-switch { margin-left: auto; }
+
+/* бірінші кіргенде */
+.onb { border: 1.5px dashed color-mix(in srgb, var(--accent) 45%, var(--line)); background: color-mix(in srgb, var(--accent) 4%, #fff); border-radius: var(--r); padding: 14px 16px; }
+.onb-head { display: flex; align-items: center; justify-content: space-between; }
+.onb-head b { display: flex; align-items: center; gap: 6px; color: var(--accent); }
+.onb-head .icon-btn { width: 34px; height: 34px; background: none; }
+.onb ol { margin: 8px 0 0; padding: 0; list-style: none; counter-reset: o; display: grid; gap: 6px; }
+.onb li { counter-increment: o; }
+.onb li a { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 12px; background: #fff; border: 1px solid var(--line); text-decoration: none; color: var(--ink); font-weight: 600; font-size: .92rem; }
+.onb li a::before { content: counter(o); display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff; font-size: .78rem; font-weight: 800; flex: none; }
+.onb li a .ic { margin-left: auto; color: var(--mut); width: 16px; }
+
+/* көңіл күй */
+.mood-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 16px; }
+.mood-card b { font-size: .95rem; }
+
+/* келесі қадам */
+.next-card { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: var(--r); background: var(--accent); color: #fff; text-decoration: none; box-shadow: 0 8px 22px color-mix(in srgb, var(--accent) 30%, transparent); transition: transform .15s; }
+.next-card:hover { transform: translateY(-2px); }
+.next-card > span:nth-child(2) { flex: 1; display: grid; gap: 2px; }
+.next-card small { text-transform: uppercase; letter-spacing: .1em; font-size: .7rem; font-weight: 800; opacity: .85; }
+.next-card b { font-size: 1.08rem; }
+.next-card .mut { color: rgba(255, 255, 255, .85); font-size: .86rem; }
+.next-ic { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: rgba(255, 255, 255, .2); flex: none; }
+
+/* топ карточкалары */
+.gcards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.gcard { --g: var(--accent); display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: var(--r); background: #fff; border: 1px solid var(--line); text-decoration: none; color: var(--ink); position: relative; overflow: hidden; transition: border-color .15s, transform .15s; }
+.gcard::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--g); }
+.gcard:hover { border-color: var(--g); transform: translateY(-2px); }
+.gcard-ic { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: color-mix(in srgb, var(--g) 12%, #fff); color: var(--g); flex: none; }
+.gcard-ic .ic { width: 24px; height: 24px; }
+.gcard-t { flex: 1; min-width: 0; }
+.gcard-t b { display: block; font-size: 1.05rem; }
+.gcard-t small { display: block; color: var(--mut); font-size: .84rem; }
+.gcard-go { color: var(--mut); width: 18px; }
+.gcard-badge { background: color-mix(in srgb, var(--g) 12%, #fff); color: var(--g); font-weight: 800; font-size: .76rem; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+.tone-violet { --g: #6d5ce8; } .tone-blue { --g: #2f8fe6; } .tone-green { --g: #1c9e74; } .tone-pink { --g: #e0497a; }
+.strip { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-radius: var(--r); background: #fff; border: 1px solid var(--line); text-decoration: none; color: var(--ink); font-weight: 600; }
+.strip > .ic:first-child { color: var(--accent); }
+.strip > .ic:last-child { margin-left: auto; color: var(--mut); width: 16px; }
+.rec-card { background: #fff; border-left: 4px solid var(--accent); }
+.label { display: inline-flex; align-items: center; gap: 4px; color: var(--accent); font-weight: 700; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px; }
+
+/* хаб: бөлім ішіндегі қойындылар */
+.hub-head h1 { font-size: clamp(1.5rem, 2.4vw, 1.9rem); }
+.hub-head .sub { color: var(--mut); margin-top: 4px; }
+.segtabs { display: flex; gap: 4px; padding: 4px; margin-top: 14px; background: #e9ebf1; border-radius: 14px; overflow-x: auto; scrollbar-width: none; width: fit-content; max-width: 100%; }
+.segtabs::-webkit-scrollbar { display: none; }
+.segtabs a { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 11px; color: var(--mut); text-decoration: none; font-weight: 650; font-size: .88rem; white-space: nowrap; }
+.segtabs a .ic { width: 17px; height: 17px; }
+.segtabs a[aria-current="page"] { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .1); }
+.segtabs a[aria-current="page"] .ic { color: var(--accent); }
+.hub-body > .page-head .back, .hub-body > .page-head h1 { display: none; }
+.hub-body > .page-head .sub { margin: 0; font-size: .9rem; }
+.hub-body > .page-head:not(:has(.sub)):not(:has(.btn)) { display: none; }
+
+/* оқушы картасы қойындылары */
+.tabs a { box-shadow: none; border: 1px solid var(--line); }
+.tabs a[aria-current="page"] { border-color: var(--accent); }
+
+/* бүйір мәзір */
+.side { background: #fbfbfd; }
+.side-nav a { padding: 11px 12px; font-size: .95rem; }
+.goal-banner { box-shadow: none; }
+.stats { gap: 10px; }
+.stat { border: 1px solid var(--line); box-shadow: var(--shadow); }
+
+/* басты бет — қарапайым */
+.land-hero { padding-bottom: 10px; }
+.role-card { border: 1px solid var(--line); box-shadow: var(--shadow); }
+.role-card::after { opacity: .7; }
+.route-line li { border: 1px solid var(--line); box-shadow: none; }
+
+/* ---------- телефон: қосымша сияқты ---------- */
+@media (max-width: 860px) {
+  .topbar { background: color-mix(in srgb, var(--bg) 88%, transparent); padding: calc(8px + env(safe-area-inset-top)) 16px 8px; }
+  .top-brand .brand b { font-size: .95rem; }
+  .top-brand .brand-mark { width: 34px; height: 34px; border-radius: 11px; }
+  .top-brand .brand-mark .ic { width: 22px; height: 22px; }
+  .top-tools .icon-btn { width: 38px; height: 38px; }
+  .hello h1, .hub-head h1 { font-size: 1.75rem; letter-spacing: -.03em; }
+  .hello .avatar { width: 48px !important; height: 48px !important; font-size: 18px !important; }
+  .hello .child-switch { margin: 0; width: 100%; }
+  .hello { flex-wrap: wrap; }
+  .gcards { grid-template-columns: 1fr; gap: 10px; }
+  .gcard { padding: 14px; }
+  .mood-card { flex-direction: column; align-items: stretch; }
+  .mood-card .mood-row { justify-content: space-between; }
+  .segtabs { width: auto; margin-left: -16px; margin-right: -16px; border-radius: 0; background: none; padding: 0 16px; gap: 6px; }
+  .segtabs a { background: #fff; border: 1px solid var(--line); border-radius: 999px; }
+  .segtabs a[aria-current="page"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .segtabs a[aria-current="page"] .ic { color: #fff; }
+  .stats { grid-template-columns: 1fr 1fr; }
+  .stat { padding: 12px; }
+  .stat b { font-size: 1.2rem; }
+  .goal-banner { padding: 14px; }
+  .goal-banner p { font-size: .86rem; }
+  .bottom a[aria-current="page"] { background: var(--accent); color: #fff; }
+  .card { border-radius: 16px; }
+  .land-hero { gap: 6px; }
+  .land-copy h1 { font-size: 2.2rem; }
+  .lead { font-size: 1.02rem; }
+}
+.hub-body > .page-head { display: none; }
+.hub-body > .page-head:has(.btn) { display: block; }
+.hub-body > .page-head:has(.btn) .sub { display: none; }

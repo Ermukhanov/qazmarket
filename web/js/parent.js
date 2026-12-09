@@ -1,13 +1,15 @@
 // 3-профиль: АТА-АНА — «Баламның дамуы»
 import { h, fill, icon, api, toast, busy, field, input, textarea, select, when, dateOnly, empty } from './ui.js';
 import { app } from './state.js';
-import { avatar, devMap, trajectory, mapData, routeStepper, thread, pageHead, galleryPage, aiPage, authorLabel, subName } from './parts.js';
+import { avatar, devMap, trajectory, mapData, routeStepper, thread, pageHead, galleryPage, aiPage, authorLabel, subName, hub, onboarding, groupCard } from './parts.js';
 
-export const PARENT_NAV = [
-  ['', 'Басты', 'home'], ['child', 'Менің балам', 'user'], ['dynamics', 'Даму динамикасы', 'chart'], ['support', 'Балаға қалай көмектесемін?', 'heart'],
-  ['feedback', 'Кері байланыс', 'chat'], ['meetings', 'Кездесулер мен іс-шаралар', 'calendar'], ['diary', 'Отбасылық даму күнделігі', 'book'],
-  ['gallery', 'Галерея', 'image'], ['ai', 'ЖИ-көмекші', 'sparkle'], ['settings', 'Жеке баптаулар', 'settings'],
-];
+const GROUPS = {
+  child: { title: 'Балам', sub: 'Баланың өзі толтырған парақшасы және даму динамикасы.', tabs: [['about', 'Балам туралы', 'user'], ['dynamics', 'Даму динамикасы', 'chart']] },
+  support: { title: 'Қолдау', sub: 'Мамандардың ұсыныстары және отбасылық даму күнделігі.', tabs: [['help', 'Қалай көмектесемін?', 'heart'], ['diary', 'Отбасылық күнделік', 'book']] },
+  contact: { title: 'Байланыс', sub: 'Мамандармен хабарласу және кездесулер.', tabs: [['feedback', 'Кері байланыс', 'chat'], ['meetings', 'Кездесулер', 'calendar']] },
+};
+export const PARENT_NAV = [['', 'Басты', 'home'], ['child', 'Балам', 'user'], ['support', 'Қолдау', 'heart'], ['contact', 'Байланыс', 'chat'], ['gallery', 'Галерея', 'image'], ['ai', 'ЖИ-көмекші', 'sparkle'], ['settings', 'Баптаулар', 'settings']];
+export const PARENT_TABS = [['', 'Басты', 'home'], ['child', 'Балам', 'user'], ['support', 'Қолдау', 'heart'], ['gallery', 'Галерея', 'image']];
 
 function childId() {
   const kids = app.me.children || [];
@@ -24,8 +26,13 @@ export async function parentView(root, route) {
   if (page === 'ai') return aiPage(root, { studentId: id });
   const data = await api('/student/' + id);
   const reload = () => parentView(root, route);
-  const views = { child, dynamics, support, feedback, meetings, diary };
-  return (views[page] || home)(root, data, reload);
+  const ALIAS = { dynamics: ['child', 'dynamics'], diary: ['support', 'diary'], feedback: ['contact', 'feedback'], meetings: ['contact', 'meetings'] };
+  const [group, aliasTab] = ALIAS[page] || [page];
+  if (!GROUPS[group]) return home(root, data);
+  const tab = aliasTab || route[1] || GROUPS[group].tabs[0][0];
+  const body = hub(root, { ...GROUPS[group], base: group, active: tab });
+  const views = { about: child, dynamics, help: support, diary, feedback, meetings };
+  return (views[tab] || child)(body, data, reload);
 }
 
 function childSwitch() {
@@ -41,22 +48,22 @@ function home(root, data) {
   const dirs = app.schema.DIRECTIONS;
   const rec = data.recommendations?.[0];
   const next = data.meetings?.find((m) => m.status === 'scheduled');
+  const hasMap = Object.keys(dirs).some((k) => md[k].last != null);
   fill(root,
-    h('section', { class: 'hero role-parent' },
-      h('div', { class: 'hero-main' }, avatar(st.name, p.avatar, 72),
-        h('div', null, h('p', { class: 'eyebrow' }, 'Баламның дамуы'), h('h1', { tabindex: '-1' }, st.name), h('p', { class: 'motto' }, (st.grade ? st.grade + ' сынып · ' : '') + 'Даму жолы: ' + app.schema.ROUTE[st.route_stage - 1].title))),
-      childSwitch()),
-    h('div', { class: 'grid-2' },
-      h('section', { class: 'card' }, h('div', { class: 'card-head' }, h('h3', null, 'Баламның дамуындағы жетістіктер'), h('a', { class: 'link', href: '#/dynamics' }, 'Толығырақ')),
-        Object.keys(dirs).some((k) => md[k].last != null) ? h('div', { class: 'bars' }, Object.entries(dirs).map(([k, d]) => md[k].last == null ? null : h('div', { class: 'bar-row' },
-          h('span', null, d.title), h('div', { class: 'bar' }, h('i', { style: { width: md[k].last + '%' } })), h('b', null, md[k].last + '%')))) : empty('Мамандар бағалау енгізгенде мұнда көрсеткіштер шығады.', 'chart'),
-        h('p', { class: 'note' }, icon('info'), 'Сіз балаңыздың басқа балалармен салыстырғандағы орнын көрмейсіз — тек өз балаңыздың жеке даму динамикасын.')),
-      h('div', { class: 'stack' },
-        rec ? h('section', { class: 'card rec-card' }, h('div', { class: 'card-head' }, h('h3', null, 'Ата-анаға ұсыныс'), h('a', { class: 'link', href: '#/support' }, 'Барлығы')), h('p', { class: 'rec' }, rec.text), h('small', { class: 'mut' }, authorLabel(rec.author))) : null,
-        h('section', { class: 'card' }, h('div', { class: 'card-head' }, h('h3', null, 'Жақын кездесу'), h('a', { class: 'link', href: '#/meetings' }, 'Кесте')),
-          next ? h('div', { class: 'li' }, icon('calendar'), h('span', null, h('b', null, next.title), h('small', null, dateOnly(next.when_at) + (next.with_sub ? ' · ' + subName(next.with_sub) : '')))) : empty('Жоспарланған кездесу жоқ.', 'calendar')))),
-    h('h2', { class: 'section-title' }, 'Бөлімдер'),
-    h('div', { class: 'tiles' }, PARENT_NAV.slice(1).map(([k, t, i]) => h('a', { class: 'tile p-' + k, href: '#/' + k }, h('span', { class: 'tile-ic' }, icon(i)), h('b', null, t)))));
+    h('section', { class: 'hello' }, avatar(st.name, p.avatar, 56),
+      h('div', null, h('h1', { tabindex: '-1' }, st.name), h('p', { class: 'mut' }, (st.grade ? st.grade + ' сынып · ' : '') + 'Даму жолы: ' + app.schema.ROUTE[st.route_stage - 1].title)), childSwitch()),
+    onboarding('parent', [['Балаңыздың парақшасын қараңыз', '#/child/about'], ['Мамандардың ұсынысын оқыңыз', '#/support/help'], ['Мамандарға жазыңыз', '#/contact/feedback']]),
+    rec ? h('section', { class: 'card rec-card' }, h('small', { class: 'label' }, icon('heart'), ' Мамандардан ұсыныс'), h('p', { class: 'rec' }, rec.text), h('small', { class: 'mut' }, authorLabel(rec.author))) : null,
+    h('section', { class: 'card' }, h('div', { class: 'card-head' }, h('h3', null, 'Баланың дамуы'), h('a', { class: 'link', href: '#/child/dynamics' }, 'Толығырақ')),
+      hasMap ? h('div', { class: 'bars' }, Object.entries(dirs).map(([k, d]) => md[k].last == null ? null : h('div', { class: 'bar-row' },
+        h('span', null, d.title), h('div', { class: 'bar' }, h('i', { style: { width: md[k].last + '%' } })), h('b', null, md[k].last + '%')))) : empty('Мамандар бағалау енгізгенде мұнда көрсеткіштер шығады.', 'chart'),
+      h('p', { class: 'note' }, icon('info'), 'Тек өз балаңыздың жеке дамуы көрсетіледі — басқа балалармен салыстыру жоқ.')),
+    next ? h('a', { class: 'next-card', href: '#/contact/meetings' }, h('span', { class: 'next-ic' }, icon('calendar')), h('span', null, h('small', null, 'Жақын кездесу'), h('b', null, next.title), h('span', { class: 'mut' }, dateOnly(next.when_at) + (next.with_sub ? ' · ' + subName(next.with_sub) : ''))), icon('arrow-right')) : null,
+    h('div', { class: 'gcards' },
+      groupCard('#/child', 'user', 'Балам', 'Парақшасы, жетістіктері, даму динамикасы', 'violet'),
+      groupCard('#/support', 'heart', 'Қолдау', 'Ұсыныстар және отбасылық күнделік', 'pink', data.recommendations?.length ? data.recommendations.length + ' ұсыныс' : null),
+      groupCard('#/contact', 'chat', 'Байланыс', 'Мамандарға жазу, кездесуге жазылу', 'blue'),
+      groupCard('#/gallery', 'image', 'Галерея', 'Оқушылардың шығармашылық жұмыстары', 'green')));
 }
 
 function readSection(def, cur) {
@@ -68,7 +75,7 @@ function readSection(def, cur) {
 
 function child(root, data) {
   const S = app.schema.STUDENT_SECTIONS;
-  fill(root, pageHead('Менің балам', 'Баланың өзі толтырған жеке парақшасы, қызығушылықтары, қабілеттері мен жетістіктері.', childSwitch(), '#/'),
+  fill(root,
     h('div', { class: 'grid-2' }, ['page', 'abilities', 'interests', 'achievements', 'direction'].map((k) => h('section', { class: 'card' }, h('h3', null, icon(S[k].icon), ' ', S[k].title), readSection(S[k], data.sections[k])))),
     data.gallery?.length ? h('section', { class: 'card' }, h('div', { class: 'card-head' }, h('h3', null, 'Баланың жұмыстары'), h('a', { class: 'link', href: '#/gallery' }, 'Галерея')),
       h('div', { class: 'gallery small' }, data.gallery.slice(0, 8).map((g) => h('a', { class: 'g-item', href: '#/gallery' }, g.kind === 'video' ? h('video', { src: '/media/' + g.file, muted: true, preload: 'metadata' }) : h('img', { src: '/media/' + g.file, alt: g.title || '', loading: 'lazy' }))))) : null);

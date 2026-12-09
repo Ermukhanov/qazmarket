@@ -246,3 +246,32 @@ export function openAI(context) {
 export function aiPage(root, context) {
   fill(root, pageHead('ЖИ-көмекші', 'Сұрақ қойыңыз — көмекші сіздің рөліңізге сай жауап береді.'), h('section', { class: 'card ai-card' }, aiPanel(context)));
 }
+
+// ---------- Хаб: бір бөлімнің ішіндегі қойындылар (қосымшадағыдай сегмент) ----------
+export function hub(root, { title, sub, base, tabs, active }) {
+  const body = h('div', { class: 'hub-body' });
+  fill(root,
+    h('header', { class: 'hub-head' }, h('h1', { tabindex: '-1' }, title), sub ? h('p', { class: 'sub' }, sub) : null),
+    tabs.length > 1 ? h('nav', { class: 'segtabs', 'aria-label': title }, tabs.map(([k, t, i]) => h('a', { href: `#/${base}/${k}`, 'aria-current': k === active ? 'page' : null }, icon(i), h('span', null, t)))) : null,
+    body);
+  return body;
+}
+
+// ---------- Алғаш кіргендерге: «Қалай бастаймын?» ----------
+export function onboarding(role, steps) {
+  const key = 'mk_onb_' + role;
+  if (localStorage.getItem(key)) return null;
+  const box = h('section', { class: 'onb' },
+    h('div', { class: 'onb-head' }, h('b', null, icon('sparkle'), ' Қалай бастаймын?'),
+      h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Жабу', onclick: () => { localStorage.setItem(key, '1'); box.remove(); } }, icon('x'))),
+    h('ol', null, steps.map(([t, href]) => h('li', null, h('a', { href }, t, icon('arrow-right'))))));
+  return box;
+}
+
+// Үлкен бөлім карточкасы (Trello стиліндегі)
+export function groupCard(href, ic, title, text, tone, badge) {
+  return h('a', { class: 'gcard tone-' + tone, href },
+    h('span', { class: 'gcard-ic' }, icon(ic)),
+    h('span', { class: 'gcard-t' }, h('b', null, title), h('small', null, text)),
+    badge ? h('span', { class: 'gcard-badge' }, badge) : icon('arrow-right', 'gcard-go'));
+}

@@ -1,13 +1,14 @@
 // 2-профиль: МАМАН — «Даму және қолдау орталығы» (әлеуметтік педагог, педагог-психолог, пән мұғалімі)
 import { h, fill, icon, api, toast, busy, modal, field, input, textarea, select, formData, when, dateOnly, empty } from './ui.js';
 import { app } from './state.js';
-import { avatar, devMap, trajectory, mapData, routeStepper, thread, pageHead, galleryPage, aiPage, authorLabel, subName } from './parts.js';
+import { avatar, devMap, trajectory, mapData, routeStepper, thread, pageHead, galleryPage, aiPage, authorLabel, subName, hub, onboarding } from './parts.js';
 import { settings } from './parent.js';
 
 export const SPECIALIST_NAV = [
-  ['', 'Басты', 'home'], ['students', 'Оқушылар базасы', 'users'], ['help', 'Көмек сұраулары', 'hand'], ['meetings', 'Кездесулер', 'calendar'],
-  ['analytics', 'Даму аналитикасы', 'chart'], ['gallery', 'Галерея', 'image'], ['ai', 'ЖИ-көмекші', 'sparkle'], ['audit', 'Өзгерістер журналы', 'shield'], ['settings', 'Баптаулар', 'settings'],
+  ['', 'Басты', 'home'], ['students', 'Оқушылар', 'users'], ['requests', 'Сұраулар', 'hand'], ['analytics', 'Аналитика', 'chart'],
+  ['gallery', 'Галерея', 'image'], ['ai', 'ЖИ-көмекші', 'sparkle'], ['settings', 'Баптаулар', 'settings'],
 ];
+export const SPECIALIST_TABS = [['', 'Басты', 'home'], ['students', 'Оқушылар', 'users'], ['requests', 'Сұраулар', 'hand'], ['gallery', 'Галерея', 'image']];
 
 const SUB_INFO = {
   social: { tag: 'Негізгі үйлестіруші', notes: 'Әлеуметтік диагностика', text: 'Платформаның әлеуметтік қолдау және оқушының жеке ресурстарын анықтау бағыттарын басқарасыз.' },
@@ -22,10 +23,16 @@ export async function specialistView(root, route) {
   if (page === 'settings') return settings(root);
   if (page === 'students') return studentsPage(root);
   if (page === 'student' && id) return studentCard(root, Number(id), tab || 'overview');
-  if (page === 'help') return helpPage(root);
-  if (page === 'meetings') return meetingsPage(root);
-  if (page === 'analytics') return analyticsPage(root);
-  if (page === 'audit') return auditPage(root);
+  if (page === 'requests' || page === 'help' || page === 'meetings') {
+    const tab = page === 'requests' ? (route[1] || 'help') : page;
+    const body = hub(root, { title: 'Сұраулар', sub: 'Оқушылардың көмек сұраулары және ата-аналардың кездесуге жазылуы.', base: 'requests', active: tab, tabs: [['help', 'Көмек сұраулары', 'hand'], ['meetings', 'Кездесулер', 'calendar']] });
+    return tab === 'meetings' ? meetingsPage(body) : helpPage(body);
+  }
+  if (page === 'analytics' || page === 'audit') {
+    const tab = page === 'audit' ? 'audit' : (route[1] || 'stats');
+    const body = hub(root, { title: 'Аналитика', sub: 'Топтық көрсеткіштер және өзгерістер журналы.', base: 'analytics', active: tab, tabs: [['stats', 'Даму аналитикасы', 'chart'], ['audit', 'Өзгерістер журналы', 'shield']] });
+    return tab === 'audit' ? auditPage(body) : analyticsPage(body);
+  }
   return home(root);
 }
 
@@ -40,19 +47,17 @@ async function home(root) {
   const mine = open.filter((x) => x.to_sub === app.me.sub);
   const active = stats.goals.find((g) => g.status === 'active')?.n || 0;
   fill(root,
-    h('section', { class: 'hero role-specialist' }, h('div', { class: 'hero-main' }, avatar(app.me.name, 'violet', 72),
-      h('div', null, h('p', { class: 'eyebrow' }, subName(app.me.sub) + ' · ' + info.tag), h('h1', { tabindex: '-1' }, 'Қош келдіңіз, ' + app.me.name.split(' ')[0] + '!'), h('p', { class: 'motto' }, info.text)))),
+    h('section', { class: 'hello' }, avatar(app.me.name, 'violet', 56),
+      h('div', null, h('h1', { tabindex: '-1' }, 'Қош келдіңіз, ' + app.me.name.split(' ')[0] + '!'), h('p', { class: 'mut' }, subName(app.me.sub) + ' · ' + info.tag))),
     goalBanner(),
+    onboarding('specialist', [['Оқушы қосып, ата-анасына аккаунт ашыңыз', '#/students'], ['Оқушы картасынан оның жазғанын қараңыз', students[0] ? '#/student/' + students[0].id + '/filled' : '#/students'], ['Даму картасына бағалау енгізіңіз', students[0] ? '#/student/' + students[0].id + '/growth' : '#/students']]),
     h('div', { class: 'stats' },
       stat('users', students.length, 'Оқушылар', '#/students'),
-      stat('hand', mine.length, 'Маған көмек сұрауы', '#/help', mine.length ? 'hot' : ''),
-      stat('calendar', meetings.length, 'Кездесулер', '#/meetings'),
+      stat('hand', mine.length, 'Маған көмек сұрауы', '#/requests/help', mine.length ? 'hot' : ''),
+      stat('calendar', meetings.length, 'Кездесулер', '#/requests/meetings'),
       stat('flag', active, 'Белсенді мақсаттар', '#/analytics')),
-    h('div', { class: 'grid-2' },
-      h('section', { class: 'card' }, h('div', { class: 'card-head' }, h('h3', null, 'Қолдау қажет ететін оқушылар'), h('a', { class: 'link', href: '#/students' }, 'Барлығы')),
-        students.length ? h('ul', { class: 'list' }, students.slice().sort((a, b) => (b.open_help - a.open_help) || ((a.last_mood || 3) - (b.last_mood || 3))).slice(0, 6).map(studentRow)) : empty('Оқушы әлі қосылмаған.', 'users')),
-      h('section', { class: 'card' }, h('div', { class: 'card-head' }, h('h3', null, 'Жаңа көмек сұраулары'), h('a', { class: 'link', href: '#/help' }, 'Барлығы')),
-        open.length ? h('ul', { class: 'list' }, open.slice(0, 5).map((r) => h('li', null, h('a', { href: `#/student/${r.student_id}/mood` }, icon('hand'), h('span', null, h('b', null, r.student_name), h('small', null, (r.kind || '') + ' → ' + subName(r.to_sub) + ' · ' + when(r.created_at))))))) : empty('Ашық сұрау жоқ.', 'check'))));
+    h('section', { class: 'card' }, h('div', { class: 'card-head' }, h('h3', null, 'Назар аударатын оқушылар'), h('a', { class: 'link', href: '#/students' }, 'Барлығы')),
+      students.length ? h('ul', { class: 'list' }, students.slice().sort((a, b) => (b.open_help - a.open_help) || ((a.last_mood || 3) - (b.last_mood || 3))).slice(0, 5).map(studentRow)) : empty('Оқушы әлі қосылмаған.', 'users')));
 }
 function stat(ic, n, label, href, cls = '') {
   return h('a', { class: 'stat ' + cls, href }, h('span', { class: 'stat-ic' }, icon(ic)), h('b', null, n), h('small', null, label));
@@ -104,14 +109,14 @@ function addStudent() {
 
 // ---------- Оқушы картасы ----------
 const TABS = [
-  ['overview', 'Шолу', 'eye'], ['filled', 'Оқушының жазғаны', 'pen'], ['map', 'Даму картасы', 'map'], ['plan', 'Қолдау жоспары', 'flag'],
-  ['tasks', 'Тапсырмалар', 'list'], ['mood', 'Көңіл күй және көмек', 'smile'], ['family', 'Отбасымен жұмыс', 'home'], ['notes', 'Жазбалар', 'lock'], ['chat', 'Хабарламалар', 'chat'],
+  ['overview', 'Шолу', 'eye'], ['filled', 'Оқушы жазғаны', 'pen'], ['growth', 'Даму және жоспар', 'map'],
+  ['care', 'Тапсырма және көңіл күй', 'list'], ['family', 'Отбасы', 'home'], ['notes', 'Жазбалар', 'lock'], ['chat', 'Хабарлар', 'chat'],
 ];
 async function studentCard(root, id, tab) {
   const data = await api('/student/' + id);
   const reload = () => studentCard(root, id, tab);
   const st = data.student, p = data.sections.page || {};
-  const tabs = h('nav', { class: 'tabs', 'aria-label': 'Оқушы картасының бөлімдері' }, TABS.map(([k, t, i]) => h('a', { href: `#/student/${id}/${k}`, 'aria-current': k === tab ? 'page' : null }, icon(i), h('span', null, k === 'notes' ? SUB_INFO[app.me.sub].notes : t))));
+  const tabs = h('nav', { class: 'tabs', 'aria-label': 'Оқушы картасының бөлімдері' }, TABS.map(([k, t, i]) => h('a', { href: `#/student/${id}/${k}`, 'aria-current': k === ({ map: 'growth', plan: 'growth', tasks: 'care', mood: 'care' }[tab] || tab) ? 'page' : null }, icon(i), h('span', null, k === 'notes' ? SUB_INFO[app.me.sub].notes : t))));
   const body = h('div', { class: 'tab-body' });
   fill(root,
     h('a', { class: 'back', href: '#/students' }, icon('arrow-left'), 'Оқушылар базасы'),
@@ -119,7 +124,11 @@ async function studentCard(root, id, tab) {
       h('div', null, h('h1', { tabindex: '-1' }, st.name), h('p', { class: 'mut' }, [st.grade && st.grade + ' сынып', 'Логин: ' + st.login, data.parents?.length ? 'Ата-ана: ' + data.parents.map((x) => x.name).join(', ') : 'Ата-ана аккаунты жоқ'].filter(Boolean).join(' · ')), p.motto ? h('p', { class: 'motto' }, '«' + p.motto + '»') : null),
       h('button', { class: 'btn ghost', type: 'button', onclick: () => import('./parts.js').then((m) => m.openAI({ studentId: id })) }, icon('sparkle'), 'ЖИ-дан кеңес')),
     tabs, body);
-  const T = { overview, filled, map, plan, tasks, mood, family, notes, chat }[tab] || overview;
+  const alias = { map: 'growth', plan: 'growth', tasks: 'care', mood: 'care' };
+  const key = alias[tab] || tab;
+  if (key === 'growth') { const a = h('div'), b = h('div'); body.append(a, b); map(a, data, reload); plan(b, data, reload); return; }
+  if (key === 'care') { const a = h('div'), b = h('div'); body.append(a, b); mood(a, data, reload); tasks(b, data, reload); return; }
+  const T = { overview, filled, family, notes, chat }[key] || overview;
   T(body, data, reload);
 }
 
@@ -131,10 +140,10 @@ function overview(el, data, reload) {
     h('section', { class: 'card' }, h('div', { class: 'card-head' }, h('h3', null, 'Жеке әлеуетті дамыту маршруты'), h('small', { class: 'mut' }, 'Кезеңді басып өзгертуге болады')),
       routeStepper(st.route_stage, async (n) => { await api(`/student/${st.id}/route`, { method: 'PATCH', body: { stage: n } }); toast('Маршрут кезеңі: ' + app.schema.ROUTE[n - 1].title); reload(); })),
     h('div', { class: 'stats' },
-      stat('smile', lastMood ? MOOD_T()[lastMood.mood] : '—', 'Соңғы көңіл күйі', `#/student/${st.id}/mood`),
-      stat('hand', openHelp.length, 'Ашық көмек сұрауы', `#/student/${st.id}/mood`, openHelp.length ? 'hot' : ''),
-      stat('list', data.tasks.filter((t) => t.status !== 'done').length, 'Орындалмаған тапсырма', `#/student/${st.id}/tasks`),
-      stat('flag', data.goals.filter((g) => g.status === 'active').length, 'Белсенді мақсат', `#/student/${st.id}/plan`)),
+      stat('smile', lastMood ? MOOD_T()[lastMood.mood] : '—', 'Соңғы көңіл күйі', `#/student/${st.id}/care`),
+      stat('hand', openHelp.length, 'Ашық көмек сұрауы', `#/student/${st.id}/care`, openHelp.length ? 'hot' : ''),
+      stat('list', data.tasks.filter((t) => t.status !== 'done').length, 'Орындалмаған тапсырма', `#/student/${st.id}/care`),
+      stat('flag', data.goals.filter((g) => g.status === 'active').length, 'Белсенді мақсат', `#/student/${st.id}/growth`)),
     devMap(data.assessments, { title: 'Жеке әлеует картасы', center: 'Оқушының әлеуеті' }));
 }
 
@@ -237,7 +246,7 @@ function helpItem(r, reload, withName) {
     h('p', null, r.message), h('small', { class: 'mut' }, when(r.created_at)),
     r.reply ? h('p', { class: 'answer' }, icon('chat'), r.reply)
       : h('div', { class: 'row' }, reply, h('button', { class: 'btn primary', type: 'button', onclick: (e) => busy(e.currentTarget, async () => { await api('/help/' + r.id, { method: 'PATCH', body: { reply: reply.value } }); toast('Жауап жіберілді'); reload(); }) }, icon('send'), 'Жауап беру')),
-    withName ? h('a', { class: 'link', href: '#/student/' + r.student_id + '/mood' }, 'Оқушы картасы →') : null);
+    withName ? h('a', { class: 'link', href: '#/student/' + r.student_id + '/care' }, 'Оқушы картасы →') : null);
 }
 
 function family(el, data, reload) {
@@ -331,7 +340,7 @@ async function analyticsPage(root) {
       stat('users', a.students, 'Оқушылар', '#/students'),
       stat('flag', n(a.goals, 'status', 'done') + ' / ' + (n(a.goals, 'status', 'done') + n(a.goals, 'status', 'active')), 'Орындалған мақсаттар', '#/students'),
       stat('list', n(a.tasks, 'status', 'done') + ' / ' + a.tasks.reduce((s, t) => s + t.n, 0), 'Орындалған тапсырмалар', '#/students'),
-      stat('hand', a.help, 'Ашық көмек сұрауы', '#/help', a.help ? 'hot' : '')),
+      stat('hand', a.help, 'Ашық көмек сұрауы', '#/requests/help', a.help ? 'hot' : '')),
     h('section', { class: 'card' }, h('div', { class: 'card-head' }, h('h3', null, 'Бағыттар бойынша орташа деңгей'), h('div', { class: 'legend' }, h('span', { class: 'lg first' }, 'Бастапқы'), h('span', { class: 'lg last' }, 'Қазір'))),
       Object.keys(last).length ? h('div', { class: 'bars dual' }, Object.entries(dirs).map(([k, d]) => h('div', { class: 'bar-row' }, h('span', null, d.title),
         h('div', { class: 'bar two' }, h('i', { class: 'f', style: { width: (first[k] || 0) + '%' } }), h('i', { style: { width: (last[k] || 0) + '%' } })),
