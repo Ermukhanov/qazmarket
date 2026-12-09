@@ -1,0 +1,18 @@
+{
+  "name": "mumkindik",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MÜMKINDIK — Мүмкіндіктер картасы: оқушы, маман және ата-ана үшін жеке әлеуетті дамыту платформасы",
+  "main": "server/index.js",
+  "type": "commonjs",
+  "engines": { "node": ">=22.5" },
+  "scripts": {
+    "start": "node --no-warnings server/index.js",
+    "dev": "node --no-warnings --watch server/index.js",
+    "test": "node --no-warnings --test tests/api.test.js"
+  },
+  "dependencies": {
+    "busboy": "^1.6.0",
+    "express": "^5.1.0"
+  }
+}
