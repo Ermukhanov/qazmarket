@@ -622,3 +622,5 @@ details summary { cursor: pointer; color: var(--accent); font-weight: 600; font-
 .hub-body > .page-head { display: none; }
 .hub-body > .page-head:has(.btn) { display: block; }
 .hub-body > .page-head:has(.btn) .sub { display: none; }
+.consent { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; color: var(--mut); margin-top: 2px !important; }
+.consent .ic { width: 15px; height: 15px; color: var(--mint); }

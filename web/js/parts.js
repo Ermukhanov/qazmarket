@@ -140,16 +140,15 @@ export async function galleryPage(root) {
     fill(grid, shown.length ? shown.map((g) => h('button', { class: 'g-item', type: 'button', onclick: () => open(g) },
       g.kind === 'video'
         ? [h('video', { src: '/media/' + g.file, muted: true, preload: 'metadata', playsinline: true }), h('span', { class: 'play' }, icon('play'))]
-        : h('img', { src: '/media/' + g.file, alt: g.title || 'Оқушы жұмысы', loading: 'lazy' }),
-      h('span', { class: 'g-cap' }, h('b', null, g.title || 'Оқушы жұмысы'), g.student_name ? h('small', null, g.student_name + (g.grade ? ` · ${g.grade} сынып` : '')) : null),
+        : h('img', { src: '/media/' + g.file, alt: 'Оқушы жұмысы', loading: 'lazy' }),
     )) : empty('Галереяда әзірге жұмыс жоқ.', 'image'));
   }
   function open(g) {
     const canDel = app.me.role === 'specialist' || g.uploaded_by === app.me.id;
-    const m = modal(g.title || 'Оқушы жұмысы', h('div', { class: 'lightbox' },
-      g.kind === 'video' ? h('video', { src: '/media/' + g.file, controls: true, autoplay: true, playsinline: true }) : h('img', { src: '/media/' + g.file, alt: g.title || '' }),
+    const m = modal('Галерея', h('div', { class: 'lightbox' },
+      g.kind === 'video' ? h('video', { src: '/media/' + g.file, controls: true, autoplay: true, playsinline: true }) : h('img', { src: '/media/' + g.file, alt: 'Оқушы жұмысы' }),
       h('div', { class: 'row between' },
-        h('span', { class: 'mut' }, [g.student_name, when(g.created_at)].filter(Boolean).join(' · ')),
+        h('span', { class: 'mut' }, when(g.created_at)),
         canDel && app.me.role !== 'parent' ? h('button', { class: 'btn ghost danger', type: 'button', onclick: async (e) => {
           if (!confirm('Бұл жұмысты галереядан өшіресіз бе?')) return;
           await busy(e.currentTarget, async () => { await api('/gallery/' + g.id, { method: 'DELETE' }); m.close(); toast('Өшірілді'); galleryPage(root); });
@@ -175,14 +174,15 @@ export async function galleryPage(root) {
         }
         m.close(); toast('Галереяға қосылды'); galleryPage(root);
       });
-    } }, field('Фото немесе видео', file, 'JPG, PNG, WEBP, MP4, MOV. Бірнеше файлды бірден таңдауға болады.'), field('Жұмыстың атауы', title), st ? field('Кімнің жұмысы?', st) : null, prog, btn));
+    } }, field('Фото немесе видео', file, 'JPG, PNG, WEBP, MP4, MOV. Бірнеше файлды бірден таңдауға болады.'), st ? field('Кімнің жұмысы?', st) : null, prog, btn));
   }
   const filters = h('div', { class: 'seg' },
     [['', 'Барлығы'], ['image', 'Фото'], ['video', 'Видео']].map(([v, t]) => h('button', { type: 'button', 'aria-pressed': v === filter ? 'true' : 'false', onclick: (e) => {
       filter = v; e.currentTarget.parentElement.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', 'false')); e.currentTarget.setAttribute('aria-pressed', 'true'); draw();
     } }, t)));
   fill(root,
-    pageHead('Галерея', 'Барлық оқушылардың шығармашылық жұмыстары — фото мен видео.', canUpload ? h('button', { class: 'btn primary', type: 'button', onclick: upload }, icon('plus'), 'Жұмыс қосу') : null),
+    pageHead('Галерея', null, canUpload ? h('button', { class: 'btn primary', type: 'button', onclick: upload }, icon('plus'), 'Жұмыс қосу') : null),
+    h('p', { class: 'consent' }, icon('shield'), 'Ата-ананың рұқсатымен салынды'),
     h('div', { class: 'toolbar-row' }, filters, h('span', { class: 'mut' }, items.length + ' жұмыс')),
     grid);
   draw();
