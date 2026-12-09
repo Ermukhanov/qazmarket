@@ -1,4 +1,4 @@
-// MÜMKINDIK — сервер: авторизация, рөлдік қолжетімділік, деректер, галерея, ЖИ-көмекші.
+// Өрле — сервер: авторизация, рөлдік қолжетімділік, деректер, галерея, ЖИ-көмекші.
 const express = require('express');
 const crypto = require('node:crypto');
 const path = require('node:path');

@@ -58,7 +58,7 @@ async function render() {
 
 // ---------- Басты бет (кіруге дейін) ----------
 function landing() {
-  document.title = 'MÜMKINDIK — Мүмкіндіктер картасы';
+  document.title = 'Өрле — Мүмкіндіктер картасы';
   const feats = [
     ['users', 'Үш рөл — бір мақсат', 'Оқушы, маман және ата-ана жеке кабинет арқылы бір баланың әлеуетін дамытуға қатысады.'],
     ['sparkle', 'Мәселеден емес, мүмкіндіктен бастау', 'Баланың күшті жақтары, қызығушылықтары және жеке ресурстары басты орында.'],
@@ -83,7 +83,7 @@ function landing() {
             h('span', { class: 'rc-ic' }, icon(r.icon)), h('b', null, r.title), h('small', null, r.sub), h('p', null, r.text), h('span', { class: 'rc-go' }, 'Кіру', icon('arrow-right')))))),
         h('section', { class: 'land-route' }, h('h2', null, 'Жеке әлеуетті дамыту маршруты'),
           h('ol', { class: 'route-line' }, app.schema.ROUTE.map((s, i) => h('li', null, h('span', null, i + 1), h('b', null, s.title), h('small', null, s.text)))))),
-      h('footer', { class: 'land-foot' }, h('p', null, 'MÜMKINDIK — баланың жеке әлеуетін анықтау, дамыту және жүзеге асыруға арналған үшжақты цифрлық экожүйе.'))));
+      h('footer', { class: 'land-foot' }, h('p', null, 'Өрле — баланың жеке әлеуетін анықтау, дамыту және жүзеге асыруға арналған үшжақты цифрлық экожүйе.'))));
 }
 
 // Нақты интерфейстің үлгісі (сурет емес): оқушы карточкасы қалай көрінетінін көрсетеді
@@ -100,7 +100,7 @@ function heroArt() {
 }
 
 function brand(href = '#/') {
-  return h('a', { class: 'brand', href }, h('span', { class: 'brand-mark' }, icon('logo')), h('span', null, h('b', null, 'MÜMKINDIK'), h('small', null, 'Мүмкіндіктер картасы')));
+  return h('a', { class: 'brand', href }, h('span', { class: 'brand-mark' }, icon('logo')), h('span', null, h('b', null, 'ӨРЛЕ'), h('small', null, 'Мүмкіндіктер картасы')));
 }
 
 function loginPage(role) {

@@ -230,7 +230,7 @@ export function aiPanel(context = {}) {
     }
     log.scrollTop = log.scrollHeight;
   }
-  bubble('assistant', `Сәлем, ${app.me.name.split(' ')[0]}! Мен — MÜMKINDIK ЖИ-көмекшісімін. ` + (key === 'student' ? 'Не туралы сөйлесеміз?' : 'Қалай көмектесе аламын?'));
+  bubble('assistant', `Сәлем, ${app.me.name.split(' ')[0]}! Мен — Өрле ЖИ-көмекшісімін. ` + (key === 'student' ? 'Не туралы сөйлесеміз?' : 'Қалай көмектесе аламын?'));
   const sugg = h('div', { class: 'chips' }, (SUGGEST[key] || []).map((s) => h('button', { type: 'button', class: 'chip', onclick: () => ask(s) }, s)));
   ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(ta.value); } });
   ta.addEventListener('input', () => { ta.style.height = 'auto'; ta.style.height = Math.min(140, ta.scrollHeight) + 'px'; });
