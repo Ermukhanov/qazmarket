@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const Busboy = require('busboy');
 const S = require('./schema');
 const { askAI } = require('./ai');
+const { createTTS } = require('./tts');
 
 const SESSION_DAYS = 30;
 const MAX_UPLOAD = Number(process.env.MAX_UPLOAD_MB || 200) * 1024 * 1024;
@@ -498,6 +499,24 @@ function createApp(db, { mediaDir }) {
   });
 
   // ---------- ЖИ-көмекші ----------
+  // ---------- Дауыстап оқу (сервердегі қазақ дауысы) ----------
+  const tts = createTTS(path.join(path.dirname(mediaDir), 'tts-cache'));
+  app.get('/api/tts', (req, res) => res.json({ available: tts.available }));
+  app.post('/api/tts', async (req, res) => {
+    if (!tts.available) return bad(res, 503, 'Дауыс қолжетімсіз');
+    if (limited('tts:' + req.ip, 60)) return bad(res, 429, 'Тым жиі, сәл күтіңіз');
+    const text = String(req.body?.text || '').replace(/\s+/g, ' ').trim().slice(0, 400);
+    if (!text) return bad(res, 400, 'Мәтін жоқ');
+    try {
+      const file = await tts.synth(text);
+      res.set('Cache-Control', 'private, max-age=86400');
+      res.type('audio/wav').sendFile(file);
+    } catch (e) {
+      console.error('TTS:', e.message);
+      bad(res, 500, 'Дауыс шықпады');
+    }
+  });
+
   app.post('/api/ai', auth(), async (req, res) => {
     if (limited('ai:' + req.user.id, 12)) return bad(res, 429, 'Тым жиі сұрап жатырсыз, бір минут күтіңіз');
     const history = Array.isArray(req.body.messages) ? req.body.messages.slice(-12) : [];

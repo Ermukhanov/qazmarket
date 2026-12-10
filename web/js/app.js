@@ -189,15 +189,64 @@ function a11yButtons() {
       localStorage.setItem('mk_big', on ? '1' : '');
       e.currentTarget.setAttribute('aria-pressed', String(on));
     } }, icon('text-size')),
-    'speechSynthesis' in window ? h('button', { class: 'icon-btn speak', type: 'button', 'aria-label': 'Бетті дауыстап оқу', title: 'Дауыстап оқу', onclick: speak }, icon('volume')) : null,
+    h('button', { class: 'icon-btn speak', type: 'button', 'aria-label': 'Бетті дауыстап оқу', title: 'Дауыстап оқу', onclick: speak }, icon('volume')),
   ];
 }
 let speaking = false;
-function speak() {
+// Дауыстап оқу: алдымен сервердегі қазақ дауысы (Piper + ISSAI), болмаса браузер дауысы
+let speechRun = 0;
+let audio = null;
+function chunks(text) {
+  const parts = text.match(/[^.!?…:;\n]+[.!?…:;]*/g) || [text];
+  const out = [];
+  let cur = '';
+  for (const p of parts.map((x) => x.trim()).filter(Boolean)) {
+    if ((cur + ' ' + p).length > 260 && cur) { out.push(cur); cur = p; } else cur = cur ? cur + ' ' + p : p;
+    while (cur.length > 300) { const k = cur.lastIndexOf(' ', 280); out.push(cur.slice(0, k > 0 ? k : 280)); cur = cur.slice(k > 0 ? k + 1 : 280); }
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+async function fetchVoice(text) {
+  const r = await fetch('/api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) });
+  if (!r.ok) throw new Error(String(r.status));
+  return URL.createObjectURL(await r.blob());
+}
+async function speak() {
   if (speaking) return stopSpeech();
   const main = document.getElementById('main');
-  const text = (main?.innerText || '').replace(/\s+/g, ' ').slice(0, 4000);
-  if (!text) return;
+  const text = (main?.innerText || '').replace(/[ \t]+/g, ' ').slice(0, 6000);
+  if (!text.trim()) return;
+  speaking = true;
+  const run = ++speechRun;
+  document.querySelectorAll('.speak').forEach((b) => b.classList.add('on'));
+  toast('Дауыстап оқылуда. Тоқтату үшін қайта басыңыз');
+  const list = chunks(text);
+  try {
+    let next = fetchVoice(list[0]);
+    for (let i = 0; i < list.length; i++) {
+      const url = await next;
+      if (run !== speechRun) return URL.revokeObjectURL(url);
+      next = i + 1 < list.length ? fetchVoice(list[i + 1]) : null;
+      next?.catch(() => {});
+      await new Promise((resolve, reject) => {
+        audio = new Audio(url);
+        audio.onended = resolve;
+        audio.onerror = reject;
+        audio.play().catch(reject);
+      });
+      URL.revokeObjectURL(url);
+      if (run !== speechRun) return;
+    }
+    stopSpeech();
+  } catch {
+    if (run !== speechRun) return;
+    audio = null;
+    browserSpeak(text); // сервер дауысы жоқ болса
+  }
+}
+function browserSpeak(text) {
+  if (!('speechSynthesis' in window)) return stopSpeech();
   const u = new SpeechSynthesisUtterance(text);
   const voices = speechSynthesis.getVoices();
   const v = voices.find((x) => /^kk/i.test(x.lang)) || voices.find((x) => /^ru/i.test(x.lang));
@@ -206,11 +255,10 @@ function speak() {
   u.onend = stopSpeech;
   speechSynthesis.cancel();
   speechSynthesis.speak(u);
-  speaking = true;
-  document.querySelectorAll('.speak').forEach((b) => b.classList.add('on'));
-  toast('Дауыстап оқылуда. Тоқтату үшін қайта басыңыз');
 }
 function stopSpeech() {
+  speechRun++;
+  if (audio) { audio.pause(); audio = null; }
   if ('speechSynthesis' in window) speechSynthesis.cancel();
   speaking = false;
   document.querySelectorAll('.speak').forEach((b) => b.classList.remove('on'));

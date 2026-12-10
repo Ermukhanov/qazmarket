@@ -5,11 +5,14 @@
   "description": "Өрле — Мүмкіндіктер картасы: оқушы, маман және ата-ана үшін жеке әлеуетті дамыту платформасы",
   "main": "server/index.js",
   "type": "commonjs",
-  "engines": { "node": ">=22.5" },
+  "engines": {
+    "node": ">=22.5"
+  },
   "scripts": {
     "start": "node --no-warnings server/index.js",
     "dev": "node --no-warnings --watch server/index.js",
-    "test": "node --no-warnings --test tests/api.test.js"
+    "test": "node --no-warnings --test tests/api.test.js",
+    "postinstall": "node scripts/fetch-voice.js"
   },
   "dependencies": {
     "busboy": "^1.6.0",
