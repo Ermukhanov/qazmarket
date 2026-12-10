@@ -7,7 +7,7 @@ const { execFileSync } = require('node:child_process');
 const VENDOR = path.join(__dirname, '..', 'vendor');
 const PIPER_URL = 'https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_linux_x86_64.tar.gz';
 const HF = 'https://huggingface.co/rhasspy/piper-voices/resolve/main/kk/kk_KZ/';
-const VOICES = { 'kk_KZ-issai-high': 'issai/high/', 'kk_KZ-iseke-x_low': 'iseke/x_low/', 'kk_KZ-raya-x_low': 'raya/x_low/' };
+const VOICES = { 'kk_KZ-issai-high': 'issai/high/' };
 
 async function download(url, dest) {
   const res = await fetch(url, { redirect: 'follow' });

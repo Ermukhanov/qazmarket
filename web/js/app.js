@@ -202,7 +202,7 @@ function chunks(text) {
   let cur = '';
   for (const p of parts) {
     // Бірінші бөлік қысқа — дауыс тез басталсын; қалғаны ~200 таңба
-    const max = out.length ? 200 : 90;
+    const max = out.length ? 160 : 60;
     if (cur && (cur + ' ' + p).length > max) { out.push(cur); cur = p; } else cur = cur ? cur + ' ' + p : p;
     while (cur.length > 260) { const k = cur.lastIndexOf(' ', 220); out.push(cur.slice(0, k > 0 ? k : 220)); cur = cur.slice(k > 0 ? k + 1 : 220); }
   }
@@ -225,11 +225,11 @@ async function speak() {
   toast('Дауыстап оқылуда. Тоқтату үшін қайта басыңыз');
   const list = chunks(text);
   try {
-    // Алдағы 3 бөлікті алдын ала дайындаймыз — оқу үзілмейді
+    // Алдағы 6 бөлікті алдын ала дайындаймыз — оқу үзілмейді
     const ready = [];
     const want = (i) => { if (i < list.length && !ready[i]) { ready[i] = fetchVoice(list[i]); ready[i].catch(() => {}); } };
     for (let i = 0; i < list.length; i++) {
-      for (let k = i; k <= i + 3; k++) want(k);
+      for (let k = i; k <= i + 6; k++) want(k);
       const url = await ready[i];
       if (run !== speechRun) return URL.revokeObjectURL(url);
       await new Promise((resolve, reject) => {

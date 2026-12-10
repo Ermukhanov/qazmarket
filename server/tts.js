@@ -23,7 +23,7 @@ function worker(model = MODEL) {
     proc = spawn(BIN, ['--model', model, '--json-input', '--quiet', '--sentence_silence', '0.25'], { stdio: ['pipe', 'pipe', 'pipe'] });
     let err = '';
     proc.stderr.on('data', (d) => { err = (err + d).slice(-500); });
-    proc.on('exit', (code) => { if (code) console.error('piper', path.basename(model), code, err); });
+    proc.on('exit', (code, sig) => { if (code || sig) console.error('piper', path.basename(model), code || sig, err); });
     proc.stdout.on('data', (d) => {
       buf += d;
       let i;
@@ -76,20 +76,7 @@ function createTTS(cacheDir) {
   // Модельдерді алдын ала жүктеп қою — бірінші тыңдаушы күтпеуі үшін
   if (available) setTimeout(() => pool.forEach((w, i) => w.run('Сәлем.', path.join(cacheDir, 'warm' + i + '.wav')).catch(() => {})), 2000);
 
-  // Дауыстарды салыстыруға арналған үлгі (бір реттік, кэштеледі)
-  const testers = {};
-  async function sample(voice, text) {
-    if (!/^kk_KZ-[a-z]+-[a-z_]+$/.test(voice) || !fs.existsSync(modelPath(voice))) throw new Error('no voice');
-    const file = path.join(cacheDir, 'sample-' + voice + '-' + crypto.createHash('sha1').update(text).digest('hex').slice(0, 10) + '.wav');
-    if (fs.existsSync(file) && fs.statSync(file).size > 44) return { file, ms: 0 };
-    testers[voice] ||= worker(modelPath(voice));
-    const t = Date.now();
-    await testers[voice].run(text, file);
-    if (fs.statSync(file).size <= 44) throw new Error('empty audio');
-    return { file, ms: Date.now() - t };
-  }
-
-  return { available, workers: WORKERS, voice: VOICE, synth, sample };
+  return { available, workers: WORKERS, voice: VOICE, synth };
 }
 
 module.exports = { createTTS };
