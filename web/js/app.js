@@ -57,50 +57,55 @@ async function render() {
 }
 
 // ---------- Басты бет (кіруге дейін) ----------
+// Басты бет — тапсырыс берушінің макеті бойынша (Өрле бренді)
+const AUDIENCE = [
+  ['student', 'grad', 'Балаға', 'Қызығушылығыңды анықта, қабілетіңді дамыт, жетістігіңді бақыла.', 'teal'],
+  ['parent', 'users', 'Ата-анаға', 'Балаңның әлеуетін таны, дамуына бағыт беретін қолдау мен ұсыныстар.', 'gold'],
+  ['specialist', 'board', 'Педагогке', 'Әр баланың мүмкіндігін картографиялап, жеке даму бағытын жоспарла.', 'sky'],
+  ['specialist', 'user-plus', 'Маманға', 'Кәсіби сүйемелдеу, диагностика және бірлескен қолдау жүйесі.', 'violet'],
+];
+
 function landing() {
   document.title = 'Өрле — Мүмкіндіктер картасы';
-  const feats = [
-    ['users', 'Үш рөл — бір мақсат', 'Оқушы, маман және ата-ана жеке кабинет арқылы бір баланың әлеуетін дамытуға қатысады.'],
-    ['sparkle', 'Мәселеден емес, мүмкіндіктен бастау', 'Баланың күшті жақтары, қызығушылықтары және жеке ресурстары басты орында.'],
-    ['route', 'Жеке даму маршруты', 'Әр балаға оның ерекшелігіне сай мақсат, әрекет және қолдау жүйесі.'],
-    ['compass', 'Мамандар ынтымақтастығы', 'Әлеуметтік педагог, психолог және пән мұғалімі ортақ кеңістікте жұмыс істейді.'],
-    ['chart', 'Даму динамикасының дәлелі', 'Баланың өзгерісі мен жеке ілгерілеуі жүйелі түрде тіркеледі.'],
-  ];
+  const go = (id) => (e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  const links = [['Басты бет', '#/', true], ...AUDIENCE.map(([r, , t]) => [t, '#/login/' + r])];
+  const menu = h('details', { class: 'lp-menu' }, h('summary', { 'aria-label': 'Мәзір' }, icon('menu')),
+    h('nav', null, links.map(([t, href]) => h('a', { href }, t))));
   fill(root,
-    h('div', { class: 'landing' },
-      h('header', { class: 'land-top' }, brand(), h('div', { class: 'land-tools' }, a11yButtons())),
+    h('div', { class: 'lp' },
+      h('header', { class: 'lp-top' },
+        brand(),
+        h('nav', { class: 'lp-nav', 'aria-label': 'Негізгі мәзір' }, links.map(([t, href, on]) => h('a', { href, class: on ? 'on' : null }, t))),
+        h('div', { class: 'lp-tools' }, a11yButtons(), h('a', { class: 'lp-user', href: '#roles', 'aria-label': 'Кабинетке кіру', onclick: go('roles') }, icon('user')), menu)),
       h('main', { id: 'main' },
-        h('section', { class: 'land-hero' },
-          h('div', { class: 'land-copy' },
-            h('p', { class: 'eyebrow' }, 'Мүмкіндіктер картасы'),
-            h('h1', null, 'Әр баланың ', h('span', { class: 'hl' }, 'өз мүмкіндігі'), ' бар!'),
-            h('p', { class: 'lead' }, 'Бала әлеуетін таны. Мүмкіндігін дамыт. Болашағына жол аш.'),
-            h('p', { class: 'steps-line' }, ['Байқау', 'Анықтау', 'Дамыту', 'Қолдау', 'Нәтиже'].join(' · '))),
-          h('div', { class: 'land-art', 'aria-hidden': 'true' }, heroArt())),
-        h('section', { class: 'role-pick', 'aria-labelledby': 'rp' },
-          h('h2', { id: 'rp' }, 'Жеке кабинетке кіру'),
-          h('div', { class: 'role-cards' }, Object.entries(ROLES).map(([k, r]) => h('a', { class: 'role-card rc-' + k, href: '#/login/' + k },
-            h('span', { class: 'rc-ic' }, icon(r.icon)), h('b', null, r.title), h('small', null, r.sub), h('p', null, r.text), h('span', { class: 'rc-go' }, 'Кіру', icon('arrow-right')))))),
-        h('section', { class: 'land-route' }, h('h2', null, 'Жеке әлеуетті дамыту маршруты'),
-          h('ol', { class: 'route-line' }, app.schema.ROUTE.map((s, i) => h('li', null, h('span', null, i + 1), h('b', null, s.title), h('small', null, s.text)))))),
-      h('footer', { class: 'land-foot' }, h('p', null, 'Өрле — баланың жеке әлеуетін анықтау, дамыту және жүзеге асыруға арналған үшжақты цифрлық экожүйе.'))));
-}
-
-// Нақты интерфейстің үлгісі (сурет емес): оқушы карточкасы қалай көрінетінін көрсетеді
-function heroArt() {
-  const rows = [['Шығармашылық', 85, 15, '#c04bd6'], ['Танымдық қабілет', 68, 13, '#6d5ce8'], ['Қарым-қатынас', 58, 18, '#2f8fe6'], ['Эмоциялық даму', 60, 15, '#e5484d']];
-  return h('div', { class: 'preview' },
-    h('div', { class: 'pv-card' },
-      h('div', { class: 'pv-head' }, h('span', { class: 'pv-ava' }, 'АН'), h('div', null, h('b', null, 'Айбек, 5 сынып'), h('small', null, 'Даму жолы: Қолдау')), h('span', { class: 'pv-tag' }, '+15 апта сайын')),
-      h('div', { class: 'pv-bars' }, rows.map(([t, v, d, c]) => h('div', { class: 'pv-row' },
-        h('span', null, t), h('div', { class: 'pv-bar' }, h('i', { style: { width: v + '%', background: c } })), h('b', null, v + '%', h('em', null, '+' + d))))),
-      h('div', { class: 'pv-next' }, icon('flag'), h('span', null, h('small', null, 'Ортақ мақсат'), h('b', null, 'Достарыммен еркін сөйлесу')))),
-    h('div', { class: 'pv-chip c1' }, icon('heart'), 'Психологтан ұсыныс'),
-    h('div', { class: 'pv-chip c2' }, icon('check'), 'Тапсырма орындалды'));
+        h('section', { class: 'lp-hero' },
+          h('div', { class: 'lp-copy' },
+            h('h1', null, 'Әр баланың бойында — шексіз мүмкіндік бар'),
+            h('span', { class: 'lp-swoosh', 'aria-hidden': 'true' }),
+            h('p', { class: 'lp-lead' }, 'Әр баланың әлеуетін тануға, қолдауға және жан-жақты дамытуға арналған ортақ цифрлық кеңістік.'),
+            h('div', { class: 'lp-cta' },
+              h('a', { class: 'btn primary big', href: '#roles', onclick: go('roles') }, 'Мүмкіндіктер әлеміне өту', icon('arrow-right')),
+              h('a', { class: 'btn outline big', href: '#about', onclick: go('about') }, icon('play'), 'Платформамен танысу'))),
+          h('div', { class: 'lp-art' }, h('img', { src: '/img/hero.jpg', alt: 'Мұғалім, ата-аналар мен балалар мүмкіндіктер картасын бірге қарап отыр', width: 1120, height: 910, fetchpriority: 'high' }))),
+        h('section', { class: 'lp-goal', id: 'roles', 'aria-labelledby': 'goal-h' },
+          h('h2', { id: 'goal-h', class: 'lp-h2' }, 'Бір мақсат — ортақ қолдау'),
+          h('div', { class: 'lp-cards' }, AUDIENCE.map(([role, ic, title, text, tone]) => h('a', { class: 'lp-card t-' + tone, href: '#/login/' + role },
+            h('span', { class: 'lp-ic' }, icon(ic)),
+            h('b', null, title, icon('chevron')),
+            h('p', null, text),
+            h('span', { class: 'lp-orn', 'aria-hidden': 'true' }))))),
+        h('section', { class: 'lp-about', id: 'about', 'aria-labelledby': 'about-h' },
+          h('h2', { id: 'about-h', class: 'lp-h2' }, 'Жеке әлеуетті дамыту маршруты'),
+          h('ol', { class: 'lp-route' }, app.schema.ROUTE.map((s, i) => h('li', null, h('span', null, i + 1), h('b', null, s.title), h('small', null, s.text)))))),
+      h('footer', { class: 'lp-foot' },
+        h('div', { class: 'lp-steppe', 'aria-hidden': 'true' }),
+        h('div', { class: 'lp-foot-in' }, brand(), h('p', null, 'Мүмкіндігіңді аш. Биікке өрле.')))));
 }
 
 function brand(href = '#/') {
-  return h('a', { class: 'brand', href }, h('span', { class: 'brand-mark' }, icon('logo')), h('span', null, h('b', null, 'ӨРЛЕ'), h('small', null, 'Мүмкіндіктер картасы')));
+  return h('a', { class: 'brand', href, 'aria-label': 'Өрле — басты бет' },
+    h('img', { class: 'brand-logo', src: '/img/emblem.png', alt: '', width: 48, height: 48 }),
+    h('span', null, h('b', null, 'ÓRLE'), h('small', null, 'Мүмкіндіктер картасы')));
 }
 
 function loginPage(role) {
