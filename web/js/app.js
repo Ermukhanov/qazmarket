@@ -197,12 +197,14 @@ let speaking = false;
 let speechRun = 0;
 let audio = null;
 function chunks(text) {
-  const parts = text.match(/[^.!?…:;\n]+[.!?…:;]*/g) || [text];
+  const parts = (text.match(/[^.!?…:;\n]+[.!?…:;]*/g) || [text]).map((x) => x.trim()).filter(Boolean);
   const out = [];
   let cur = '';
-  for (const p of parts.map((x) => x.trim()).filter(Boolean)) {
-    if ((cur + ' ' + p).length > 260 && cur) { out.push(cur); cur = p; } else cur = cur ? cur + ' ' + p : p;
-    while (cur.length > 300) { const k = cur.lastIndexOf(' ', 280); out.push(cur.slice(0, k > 0 ? k : 280)); cur = cur.slice(k > 0 ? k + 1 : 280); }
+  for (const p of parts) {
+    // Бірінші бөлік қысқа — дауыс тез басталсын; қалғаны ~200 таңба
+    const max = out.length ? 200 : 90;
+    if (cur && (cur + ' ' + p).length > max) { out.push(cur); cur = p; } else cur = cur ? cur + ' ' + p : p;
+    while (cur.length > 260) { const k = cur.lastIndexOf(' ', 220); out.push(cur.slice(0, k > 0 ? k : 220)); cur = cur.slice(k > 0 ? k + 1 : 220); }
   }
   if (cur) out.push(cur);
   return out;
@@ -223,12 +225,13 @@ async function speak() {
   toast('Дауыстап оқылуда. Тоқтату үшін қайта басыңыз');
   const list = chunks(text);
   try {
-    let next = fetchVoice(list[0]);
+    // Алдағы 3 бөлікті алдын ала дайындаймыз — оқу үзілмейді
+    const ready = [];
+    const want = (i) => { if (i < list.length && !ready[i]) { ready[i] = fetchVoice(list[i]); ready[i].catch(() => {}); } };
     for (let i = 0; i < list.length; i++) {
-      const url = await next;
+      for (let k = i; k <= i + 3; k++) want(k);
+      const url = await ready[i];
       if (run !== speechRun) return URL.revokeObjectURL(url);
-      next = i + 1 < list.length ? fetchVoice(list[i + 1]) : null;
-      next?.catch(() => {});
       await new Promise((resolve, reject) => {
         audio = new Audio(url);
         audio.onended = resolve;
