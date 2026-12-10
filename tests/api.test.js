@@ -1,4 +1,5 @@
 // Рөлдік қолжетімділікті тексеру: node --test tests/
+process.env.TTS_OFF = '1'; // тесттерде дауыс моделі жүктелмейді
 const test = require('node:test');
 const assert = require('node:assert');
 const os = require('node:os');

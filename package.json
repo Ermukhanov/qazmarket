@@ -16,6 +16,8 @@
   },
   "dependencies": {
     "busboy": "^1.6.0",
-    "express": "^5.1.0"
+    "express": "^5.1.0",
+    "seek-bzip": "2.0.0",
+    "sherpa-onnx-node": "1.13.8"
   }
 }

@@ -1,37 +1,33 @@
-// Сервердегі қазақ дауысы: Piper (ашық TTS) + ISSAI (Назарбаев Университеті) қазақ моделі.
+// Сервердегі қазақ дауысы: ISSAI (Назарбаев Университеті) қазақ моделі, sherpa-onnx арқылы.
 // `npm install` кезінде бір рет жүктеледі (Railway build). Жүктелмесе — сайт браузер дауысына көшеді.
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
 const VENDOR = path.join(__dirname, '..', 'vendor');
-const PIPER_URL = 'https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_linux_x86_64.tar.gz';
-const HF = 'https://huggingface.co/rhasspy/piper-voices/resolve/main/kk/kk_KZ/';
-const VOICES = { 'kk_KZ-issai-high': 'issai/high/' };
-
-async function download(url, dest) {
-  const res = await fetch(url, { redirect: 'follow' });
-  if (!res.ok) throw new Error(url + ' → ' + res.status);
-  fs.writeFileSync(dest + '.part', Buffer.from(await res.arrayBuffer()));
-  fs.renameSync(dest + '.part', dest);
-}
+const NAME = 'vits-piper-kk_KZ-issai-high';
+const URL = `https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/${NAME}.tar.bz2`;
 
 async function main() {
-  if (process.platform !== 'linux' || process.arch !== 'x64' || process.env.SKIP_VOICE) return;
-  fs.mkdirSync(path.join(VENDOR, 'voices'), { recursive: true });
-  if (!fs.existsSync(path.join(VENDOR, 'piper', 'piper'))) {
-    const tgz = path.join(VENDOR, 'piper.tgz');
-    await download(PIPER_URL, tgz);
-    execFileSync('tar', ['xzf', tgz, '-C', VENDOR]);
-    fs.rmSync(tgz);
+  if (process.env.SKIP_VOICE) return;
+  const dir = path.join(VENDOR, NAME);
+  if (fs.existsSync(path.join(dir, 'tokens.txt'))) return console.log('Қазақ дауысы бар:', NAME);
+  fs.mkdirSync(VENDOR, { recursive: true });
+  const res = await fetch(URL, { redirect: 'follow' });
+  if (!res.ok) throw new Error(URL + ' → ' + res.status);
+  const bz = path.join(VENDOR, NAME + '.tar.bz2');
+  fs.writeFileSync(bz, Buffer.from(await res.arrayBuffer()));
+  try {
+    execFileSync('tar', ['xjf', bz, '-C', VENDOR], { stdio: 'ignore' });
+  } catch {
+    // Серверде bzip2 болмаса — JS арқылы ашамыз
+    const tarFile = path.join(VENDOR, NAME + '.tar');
+    fs.writeFileSync(tarFile, require('seek-bzip').decode(fs.readFileSync(bz)));
+    execFileSync('tar', ['xf', tarFile, '-C', VENDOR]);
+    fs.rmSync(tarFile);
   }
-  for (const [v, dir] of Object.entries(VOICES)) {
-    for (const f of [v + '.onnx', v + '.onnx.json']) {
-      const dest = path.join(VENDOR, 'voices', f);
-      if (!fs.existsSync(dest)) await download(HF + dir + f, dest);
-    }
-    console.log('Қазақ дауысы дайын:', v);
-  }
+  fs.rmSync(bz);
+  console.log('Қазақ дауысы дайын:', NAME);
 }
 
 main().catch((e) => console.warn('Қазақ дауысы жүктелмеді (браузер дауысы қолданылады):', e.message));

@@ -501,7 +501,7 @@ function createApp(db, { mediaDir }) {
   // ---------- ЖИ-көмекші ----------
   // ---------- Дауыстап оқу (сервердегі қазақ дауысы) ----------
   const tts = createTTS(path.join(path.dirname(mediaDir), 'tts-cache'));
-  app.get('/api/tts', (req, res) => res.json({ available: tts.available, workers: tts.workers, voice: tts.voice, cpus: require('node:os').cpus().length, pin: Number(process.env.TTS_PIN || 0) }));
+  app.get('/api/tts', (req, res) => res.json({ available: tts.available, workers: tts.workers, threads: tts.threads }));
   app.post('/api/tts', async (req, res) => {
     if (!tts.available) return bad(res, 503, 'Дауыс қолжетімсіз');
     if (limited('tts:' + req.ip, 60)) return bad(res, 429, 'Тым жиі, сәл күтіңіз');
