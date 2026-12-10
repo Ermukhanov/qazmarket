@@ -118,10 +118,8 @@ function createApp(db, { mediaDir }) {
   // ---------- жалпы ----------
   app.get('/api/health', (req, res) => res.json({ ok: true, ai: !!(process.env.ANTHROPIC_API_KEY || process.env.DEEPSEEK_API_KEY) }));
   app.get('/api/schema', (req, res) => res.json(S));
-  app.get('/api/demo', (req, res) => res.json(process.env.DEMO_MODE === '1' ? {
-    demo: true, password: 'mumkindik',
-    accounts: { student: ['oqushy@orle.kz'], parent: ['ata@orle.kz'], specialist: ['aleumettik', 'psixolog', 'mugalim'] },
-  } : { demo: false }));
+  // Демо аккаунттар бетте көрсетілмейді (тек әкімшілік біледі)
+  app.get('/api/demo', (req, res) => res.json({ demo: false }));
 
   app.post('/api/login', (req, res) => {
     if (limited('login:' + req.ip, 20)) return bad(res, 429, 'Тым көп әрекет. Бір минуттан кейін қайталаңыз');

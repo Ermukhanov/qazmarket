@@ -58,10 +58,6 @@ export function loginPage(root, { header, done }, role = '') {
   const email = input('email', '', { type: 'text', autocomplete: 'username', required: true, autocapitalize: 'none', spellcheck: 'false' });
   const pw = pwInput('password', 'current-password');
   const btn = h('button', { class: 'btn primary big wide', type: 'submit' }, 'Кіру', icon('arrow-right'));
-  const demo = app.demo?.demo ? h('details', { class: 'demo' }, h('summary', null, icon('info'), 'Көрсетуге арналған аккаунттар'),
-    h('div', { class: 'chips' }, (staff ? [['specialist', 'Маман']] : [['student', 'Оқушы'], ['parent', 'Ата-ана'], ['specialist', 'Маман']]).flatMap(([r, t]) => app.demo.accounts[r].map((l) =>
-      h('button', { type: 'button', class: 'chip', onclick: () => { email.value = l; pw.el.value = app.demo.password; } }, t + ': ' + l)))),
-    h('small', null, 'Құпиясөз: ', h('code', null, app.demo.password))) : null;
   const form = h('form', { class: 'auth-card', onsubmit: (e) => {
     e.preventDefault();
     busy(btn, async () => {
@@ -77,7 +73,7 @@ export function loginPage(root, { header, done }, role = '') {
     : h('p', { class: 'auth-alt' }, 'Аккаунтыңыз жоқ па? ', h('a', { href: '#/register' }, 'Тіркелу')),
   !staff ? h('p', { class: 'auth-alt small' }, 'Маман немесе мұғалімсіз бе? ', h('a', { href: '#/login/specialist' }, 'Логинмен кіру')) : null,
   h('p', { class: 'mut small' }, staff ? 'Логин немесе құпиясөз жоқ болса, мектеп әкімшілігіне хабарласыңыз.' : 'Құпиясөзді ұмытсаңыз, мектептің әлеуметтік педагогіне хабарласыңыз — ол жаңа құпиясөз береді.'),
-  demo);
+  null);
   authShell(root, header, form);
   email.focus();
 }
