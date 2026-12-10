@@ -1,6 +1,6 @@
 // Алғашқы іске қосу: мамандар аккаунттары. DEMO_MODE=1 болса — көрсетуге арналған толық мысал деректер.
 const crypto = require('node:crypto');
-const { hashPassword } = require('./app');
+const { hashPassword, checkPassword } = require('./app');
 
 const DEMO_PASSWORD = 'mumkindik';
 
@@ -94,4 +94,21 @@ function ensureDemo(db) {
   db.prepare("UPDATE users SET school_id = ? WHERE school_id IS NULL AND role != 'parent'").run(school);
 }
 
-module.exports = { seed, ensureDemo, DEMO_PASSWORD, DEMO_EMAILS };
+// Демо режим өшірілсе: көпшілікке белгілі «mumkindik» құпиясөзі бар аккаунттарға жаңа құпиясөз беріледі.
+// Жаңа құпиясөздер бір рет серверлік журналға шығады (тек әкімшіге көрінеді).
+function lockDemo(db) {
+  if (process.env.DEMO_MODE === '1') return;
+  const rows = db.prepare("SELECT id, login, pass FROM users").all().filter((u) => checkPassword(DEMO_PASSWORD, u.pass));
+  if (!rows.length) return;
+  const ABC = 'abcdefghjkmnpqrstuvwxyz23456789';
+  const out = [];
+  for (const u of rows) {
+    const pw = Array.from(crypto.randomBytes(10), (b) => ABC[b % ABC.length]).join('');
+    db.prepare('UPDATE users SET pass = ? WHERE id = ?').run(hashPassword(pw), u.id);
+    db.prepare('DELETE FROM sessions WHERE user_id = ?').run(u.id);
+    out.push(`${u.login} / ${pw}`);
+  }
+  console.log('Демо режим өшірілді. Жаңа құпиясөздер (бір рет көрсетіледі):\n  ' + out.join('\n  '));
+}
+
+module.exports = { seed, ensureDemo, lockDemo, DEMO_PASSWORD, DEMO_EMAILS };
