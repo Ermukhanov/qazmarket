@@ -8,17 +8,19 @@ const { spawn } = require('node:child_process');
 
 const VENDOR = path.join(__dirname, '..', 'vendor');
 const BIN = path.join(VENDOR, 'piper', 'piper');
-const MODEL = path.join(VENDOR, 'voices', 'kk_KZ-issai-high.onnx');
+const VOICE = process.env.TTS_VOICE || 'kk_KZ-issai-high';
+const modelPath = (v) => path.join(VENDOR, 'voices', v + '.onnx');
+const MODEL = modelPath(VOICE);
 const SPEAKER = Number(process.env.TTS_SPEAKER || 0);
 const WORKERS = Math.max(1, Math.min(Number(process.env.TTS_WORKERS) || os.availableParallelism?.() || os.cpus().length, 6));
 
-function worker() {
+function worker(model = MODEL) {
   let proc = null;
   let buf = '';
   let busy = false;
   let current = null;
   function start() {
-    proc = spawn(BIN, ['--model', MODEL, '--json-input', '--quiet', '--sentence_silence', '0.25'], { stdio: ['pipe', 'pipe', 'ignore'] });
+    proc = spawn(BIN, ['--model', model, '--json-input', '--quiet', '--sentence_silence', '0.25'], { stdio: ['pipe', 'pipe', 'ignore'] });
     proc.stdout.on('data', (d) => {
       buf += d;
       let i;
@@ -71,7 +73,19 @@ function createTTS(cacheDir) {
   // Модельдерді алдын ала жүктеп қою — бірінші тыңдаушы күтпеуі үшін
   if (available) setTimeout(() => pool.forEach((w, i) => w.run('Сәлем.', path.join(cacheDir, 'warm' + i + '.wav')).catch(() => {})), 2000);
 
-  return { available, workers: WORKERS, synth };
+  // Дауыстарды салыстыруға арналған үлгі (бір реттік, кэштеледі)
+  const testers = {};
+  async function sample(voice, text) {
+    if (!/^kk_KZ-[a-z]+-[a-z_]+$/.test(voice) || !fs.existsSync(modelPath(voice))) throw new Error('no voice');
+    const file = path.join(cacheDir, 'sample-' + voice + '-' + crypto.createHash('sha1').update(text).digest('hex').slice(0, 10) + '.wav');
+    if (fs.existsSync(file)) return { file, ms: 0 };
+    testers[voice] ||= worker(modelPath(voice));
+    const t = Date.now();
+    await testers[voice].run(text, file);
+    return { file, ms: Date.now() - t };
+  }
+
+  return { available, workers: WORKERS, voice: VOICE, synth, sample };
 }
 
 module.exports = { createTTS };
