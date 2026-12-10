@@ -44,7 +44,7 @@ async function register(body) {
   return { status: r.status, data, call: (p, opts = {}) => fetch(base + p, { ...opts, headers: { cookie, 'content-type': 'application/json', ...(opts.headers || {}) } }) };
 }
 
-test('registration: validation, parent invite, school isolation, staff approval', async () => {
+test('registration: validation, parent invite, specialists login only', async () => {
   assert.equal((await register({ role: 'student', name: 'Тест Оқушы', email: 'bad', school: 'Сынақ мектебі', grade: '5' })).status, 400);
   assert.equal((await register({ role: 'student', name: 'Тест Оқушы', email: 'a@b.kz', password2: 'other1', school: 'Сынақ мектебі', grade: '5' })).status, 400);
   const st = await register({ role: 'student', name: 'Тест Оқушы', email: 'test.student@mail.kz', school: 'Сынақ  мектебі', grade: '5 Ә' });
@@ -60,23 +60,14 @@ test('registration: validation, parent invite, school isolation, staff approval'
   assert.equal((await lone.call('/me/children', { method: 'POST', body: JSON.stringify({ child: 'тест оқушы', childPassword: 'nope11' }) })).status, 400);
   assert.equal((await lone.call('/me/children', { method: 'POST', body: JSON.stringify({ child: 'тест оқушы', childPassword: 'secret1' }) })).status, 200);
 
-  // Мектептің алғашқы маманы белсенді, екіншісі — растауды күтеді. Атауы әр түрлі жазылса да бір мектеп
-  const t1 = await register({ role: 'specialist', sub: 'teacher', subject: 'Математика', name: 'Бірінші Маман', email: 'first.sp@mail.kz', school: 'сынақ мектебі' });
-  assert.equal(t1.data.status, 'active');
-  const list = await (await t1.call('/students')).json();
-  assert.deepEqual(list.map((x) => x.name), ['Тест Оқушы']);
-  const t2 = await register({ role: 'specialist', sub: 'psych', name: 'Екінші Маман', email: 'second.sp@mail.kz', school: 'Сынақ мектебі' });
-  assert.equal(t2.data.status, 'pending');
-  assert.equal((await t2.call('/students')).status, 403);
-  const staff = await (await t1.call('/staff')).json();
-  const pending = staff.find((x) => x.status === 'pending');
-  assert.equal((await t1.call(`/staff/${pending.id}/approve`, { method: 'POST', body: '{}' })).status, 200);
-  assert.equal((await t2.call('/students')).status, 200);
-
-  // Басқа мектептің маманы бұл оқушыны көрмейді
-  const demo = await login('aleumettik@orle.kz');
-  assert.equal((await demo('/student/' + me.id)).status, 403);
-  assert.ok(!(await (await demo('/students')).json()).some((x) => x.id === me.id));
+  // Мамандар тіркелмейді — тек әкімшілік берген логинмен кіреді
+  assert.equal((await register({ role: 'specialist', sub: 'teacher', name: 'Жаңа Маман', email: 'new.sp@mail.kz', school: 'Сынақ мектебі' })).status, 403);
+  const sp = await login('aleumettik');
+  assert.ok((await (await sp('/students')).json()).some((x) => x.id === me.id && x.school === 'Сынақ мектебі'));
+  assert.equal((await sp('/student/' + me.id)).status, 200);
+  // Басқа ата-ана бөтен баланы көрмейді
+  const stranger = await register({ role: 'parent', name: 'Бөтен Адам', email: 'stranger@mail.kz' });
+  assert.equal((await stranger.call('/student/' + me.id)).status, 403);
 });
 
 test('student sees only self and no confidential data', async () => {

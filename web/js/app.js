@@ -40,8 +40,11 @@ async function render() {
   const p = parts();
   if (!app.me) {
     shell = null;
-    if (p[0] === 'login') return loginPage(root, authCtx('register'));
-    if (p[0] === 'register') return registerPage(root, authCtx('login'), p[1], p[2] || '');
+    if (p[0] === 'login') return loginPage(root, authCtx('register'), p[1]);
+    if (p[0] === 'register') {
+      if (p[1] === 'teacher' || p[1] === 'specialist') { location.hash = '#/login/specialist'; return; }
+      return registerPage(root, authCtx('login'), p[1], p[2] || '');
+    }
     return landing();
   }
   if (p[0] === 'login' || p[0] === 'register') { location.hash = '#/'; return; }
@@ -78,7 +81,8 @@ const AUDIENCE = [
 function landing() {
   document.title = 'Өрле — Мүмкіндіктер картасы';
   const go = (id) => (e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
-  const links = [['Басты бет', '#/', true], ...AUDIENCE.map(([r, , t]) => [t, '#/register/' + r])];
+  const href = (r) => (r === 'student' || r === 'parent' ? '#/register/' + r : '#/login/specialist');
+  const links = [['Басты бет', '#/', true], ...AUDIENCE.map(([r, , t]) => [t, href(r)])];
   const menu = h('details', { class: 'lp-menu' }, h('summary', { 'aria-label': 'Мәзір' }, icon('menu')),
     h('nav', null, links.map(([t, href]) => h('a', { href }, t)), h('a', { href: '#/login', class: 'menu-login' }, icon('user'), 'Кіру')));
   fill(root,
@@ -99,7 +103,7 @@ function landing() {
           h('div', { class: 'lp-art' }, h('img', { src: '/img/hero.jpg', alt: 'Мұғалім, ата-аналар мен балалар мүмкіндіктер картасын бірге қарап отыр', width: 1120, height: 910, fetchpriority: 'high' }))),
         h('section', { class: 'lp-goal', id: 'roles', 'aria-labelledby': 'goal-h' },
           h('h2', { id: 'goal-h', class: 'lp-h2' }, 'Бір мақсат — ортақ қолдау'),
-          h('div', { class: 'lp-cards' }, AUDIENCE.map(([role, ic, title, text, tone]) => h('a', { class: 'lp-card t-' + tone, href: '#/register/' + role },
+          h('div', { class: 'lp-cards' }, AUDIENCE.map(([role, ic, title, text, tone]) => h('a', { class: 'lp-card t-' + tone, href: href(role) },
             h('span', { class: 'lp-ic' }, icon(ic)),
             h('b', null, title, icon('chevron')),
             h('p', null, text),

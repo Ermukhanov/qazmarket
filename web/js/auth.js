@@ -5,8 +5,6 @@ import { app } from './state.js';
 export const REG_ROLES = {
   student: { title: 'Оқушы', icon: 'grad', text: 'Қабілетіңді анықта, арманыңа жол аш.' },
   parent: { title: 'Ата-ана', icon: 'users', text: 'Балаңыздың дамуын бақылап, мамандармен байланысыңыз.' },
-  teacher: { title: 'Мұғалім', icon: 'board', text: 'Пән мұғалімі: оқушылардың мүмкіндігін бағалап, қолдау көрсетіңіз.' },
-  specialist: { title: 'Маман', icon: 'user-plus', text: 'Әлеуметтік педагог немесе педагог-психолог.' },
 };
 const LETTERS = ['', 'А', 'Ә', 'Б', 'В', 'Г', 'Ғ', 'Д', 'Е', 'Ж', 'З'];
 
@@ -54,13 +52,14 @@ function authShell(root, header, ...kids) {
 }
 
 // ---------- Кіру ----------
-export function loginPage(root, { header, done }) {
+export function loginPage(root, { header, done }, role = '') {
   document.title = 'Кіру — Өрле';
-  const email = input('email', '', { type: 'email', autocomplete: 'username', required: true, autocapitalize: 'none', spellcheck: 'false', inputmode: 'email' });
+  const staff = role === 'specialist';
+  const email = input('email', '', { type: 'text', autocomplete: 'username', required: true, autocapitalize: 'none', spellcheck: 'false' });
   const pw = pwInput('password', 'current-password');
   const btn = h('button', { class: 'btn primary big wide', type: 'submit' }, 'Кіру', icon('arrow-right'));
   const demo = app.demo?.demo ? h('details', { class: 'demo' }, h('summary', null, icon('info'), 'Көрсетуге арналған аккаунттар'),
-    h('div', { class: 'chips' }, [['student', 'Оқушы'], ['parent', 'Ата-ана'], ['specialist', 'Маман']].flatMap(([r, t]) => app.demo.accounts[r].map((l) =>
+    h('div', { class: 'chips' }, (staff ? [['specialist', 'Маман']] : [['student', 'Оқушы'], ['parent', 'Ата-ана'], ['specialist', 'Маман']]).flatMap(([r, t]) => app.demo.accounts[r].map((l) =>
       h('button', { type: 'button', class: 'chip', onclick: () => { email.value = l; pw.el.value = app.demo.password; } }, t + ': ' + l)))),
     h('small', null, 'Құпиясөз: ', h('code', null, app.demo.password))) : null;
   const form = h('form', { class: 'auth-card', onsubmit: (e) => {
@@ -71,10 +70,13 @@ export function loginPage(root, { header, done }) {
     });
   } },
   h('img', { class: 'auth-logo', src: '/img/emblem.png', alt: '', width: 64, height: 64 }),
-  h('h1', null, 'Қош келдіңіз!'), h('p', { class: 'mut' }, 'Электрондық пошта мен құпиясөзді жазыңыз.'),
-  field('Электрондық пошта', email), fieldBox('Құпиясөз', pw.box, pw.el), btn,
-  h('p', { class: 'auth-alt' }, 'Аккаунтыңыз жоқ па? ', h('a', { href: '#/register' }, 'Тіркелу')),
-  h('p', { class: 'mut small' }, 'Құпиясөзді ұмытсаңыз, мектептің әлеуметтік педагогіне хабарласыңыз — ол жаңа құпиясөз береді.'),
+  h('h1', null, staff ? 'Маман / мұғалім кіруі' : 'Қош келдіңіз!'),
+  h('p', { class: 'mut' }, staff ? 'Мектеп әкімшілігі берген логин мен құпиясөзді жазыңыз.' : 'Электрондық пошта (немесе логин) мен құпиясөзді жазыңыз.'),
+  field(staff ? 'Логин' : 'Пошта немесе логин', email), fieldBox('Құпиясөз', pw.box, pw.el), btn,
+  staff ? h('p', { class: 'auth-alt' }, 'Оқушы немесе ата-анасыз ба? ', h('a', { href: '#/login' }, 'Поштамен кіру'))
+    : h('p', { class: 'auth-alt' }, 'Аккаунтыңыз жоқ па? ', h('a', { href: '#/register' }, 'Тіркелу')),
+  !staff ? h('p', { class: 'auth-alt small' }, 'Маман немесе мұғалімсіз бе? ', h('a', { href: '#/login/specialist' }, 'Логинмен кіру')) : null,
+  h('p', { class: 'mut small' }, staff ? 'Логин немесе құпиясөз жоқ болса, мектеп әкімшілігіне хабарласыңыз.' : 'Құпиясөзді ұмытсаңыз, мектептің әлеуметтік педагогіне хабарласыңыз — ол жаңа құпиясөз береді.'),
   demo);
   authShell(root, header, form);
   email.focus();
@@ -91,8 +93,6 @@ export function registerPage(root, { header, done }, startRole = 'student', code
   const school = schoolInput();
   const gradeNum = h('select', { name: 'grade', required: true, 'aria-label': 'Сынып' }, h('option', { value: '' }, 'Сынып'), Array.from({ length: 11 }, (_, i) => h('option', { value: i + 1 }, (i + 1) + ' сынып')));
   const gradeLet = h('select', { name: 'letter', 'aria-label': 'Сынып литері' }, LETTERS.map((l) => h('option', { value: l }, l || '—')));
-  const subject = input('subject', '', { placeholder: 'Мысалы: Математика' });
-  const sub = h('select', { name: 'sub' }, h('option', { value: 'social' }, 'Әлеуметтік педагог'), h('option', { value: 'psych' }, 'Педагог-психолог'));
   const consent = h('input', { type: 'checkbox', required: true });
 
   // Ата-ана: баласын қосу тәсілі
@@ -121,12 +121,6 @@ export function registerPage(root, { header, done }, startRole = 'student', code
       fill(parts, h('fieldset', { class: 'link-child' }, h('legend', null, icon('users'), 'Балаңызды қосу'),
         segmented([['code', 'Шақыру коды'], ['data', 'Баланың деректері'], ['later', 'Кейін']], linkMode, (k) => { linkMode = k; drawLink(); }, 'Баланы қосу тәсілі'),
         linkBody));
-    } else if (role === 'teacher') {
-      fill(parts, fieldBox('Мектеп', school.box, school.el), field('Пәні', subject),
-        h('p', { class: 'note' }, icon('shield'), 'Мектептің алғашқы маманы бірден кіреді. Келесі мамандарды мектептегі әріптесі растайды — балалардың деректері қорғалуы үшін.'));
-    } else {
-      fill(parts, field('Лауазымы', sub), fieldBox('Мектеп', school.box, school.el),
-        h('p', { class: 'note' }, icon('shield'), 'Мектептің алғашқы маманы бірден кіреді. Келесі мамандарды мектептегі әріптесі растайды — балалардың деректері қорғалуы үшін.'));
     }
     history.replaceState(null, '', '#/register/' + role + (role === 'parent' && codeIn.value ? '/' + codeIn.value : ''));
   }
@@ -137,8 +131,6 @@ export function registerPage(root, { header, done }, startRole = 'student', code
     if (pw.el.value !== pw2.el.value) { pw2.el.setCustomValidity('Құпиясөздер сәйкес келмейді'); pw2.el.reportValidity(); return; }
     const body = { name: name.value, email: email.value, password: pw.el.value, password2: pw2.el.value };
     if (role === 'student') Object.assign(body, { role: 'student', school: school.el.value, grade: gradeNum.value ? gradeNum.value + (gradeLet.value ? ' ' + gradeLet.value : '') : '' });
-    if (role === 'teacher') Object.assign(body, { role: 'specialist', sub: 'teacher', school: school.el.value, subject: subject.value });
-    if (role === 'specialist') Object.assign(body, { role: 'specialist', sub: sub.value, school: school.el.value });
     if (role === 'parent') {
       body.role = 'parent';
       if (linkMode === 'code') body.code = codeIn.value;
@@ -158,6 +150,7 @@ export function registerPage(root, { header, done }, startRole = 'student', code
   field('Электрондық пошта', email, 'Осы поштамен сайтқа кіресіз.'),
   h('div', { class: 'grid-2' }, fieldBox('Құпиясөз', pw.box, pw.el, 'Кемінде 6 таңба'), fieldBox('Құпиясөзді қайталаңыз', pw2.box, pw2.el)),
   parts,
+  h('p', { class: 'note' }, icon('info'), 'Мұғалім немесе маман болсаңыз, тіркелудің қажеті жоқ — ', h('a', { href: '#/login/specialist' }, 'логинмен кіріңіз'), '.'),
   h('label', { class: 'consent' }, consent, h('span', null, 'Жеке деректерімді «Өрле» платформасында өңдеуге келісемін. Деректер тек мектеп мамандары мен ата-анаға көрінеді.')),
   btn,
   h('p', { class: 'auth-alt' }, 'Аккаунтыңыз бар ма? ', h('a', { href: '#/login' }, 'Кіру')));

@@ -79,7 +79,8 @@ function seed(db) {
 // Демо аккаунттарды әр іске қосылғанда жөндейміз: бір мектепке, поштасы бар, құпиясөзі — mumkindik.
 // Осылайша көрсетуге арналған кіру әрдайым жұмыс істейді. Нақты пайдаланушыларға тиіспейді.
 const DEMO_SCHOOL = 'Өрле демо-мектебі';
-const DEMO_EMAILS = { aleumettik: 'aleumettik@orle.kz', psixolog: 'psixolog@orle.kz', mugalim: 'mugalim@orle.kz', oqushy: 'oqushy@orle.kz', aruzhan: 'aruzhan@orle.kz', ata: 'ata@orle.kz' };
+// Мамандар поштасыз — тек логинмен кіреді
+const DEMO_EMAILS = { aleumettik: null, psixolog: null, mugalim: null, oqushy: 'oqushy@orle.kz', aruzhan: 'aruzhan@orle.kz', ata: 'ata@orle.kz' };
 function ensureDemo(db) {
   if (process.env.DEMO_MODE !== '1') return;
   const key = DEMO_SCHOOL.toLocaleLowerCase('kk');
