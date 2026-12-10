@@ -508,7 +508,7 @@ function createApp(db, { mediaDir }) {
     try {
       const { file, ms } = await tts.sample(req.params.voice, SAMPLE);
       res.set('X-Synth-Ms', String(ms)).type('audio/wav').sendFile(file);
-    } catch { bad(res, 404, 'Дауыс жоқ'); }
+    } catch (e) { bad(res, 404, 'Дауыс жоқ: ' + e.message); }
   });
   app.post('/api/tts', async (req, res) => {
     if (!tts.available) return bad(res, 503, 'Дауыс қолжетімсіз');

@@ -20,7 +20,10 @@ function worker(model = MODEL) {
   let busy = false;
   let current = null;
   function start() {
-    proc = spawn(BIN, ['--model', model, '--json-input', '--quiet', '--sentence_silence', '0.25'], { stdio: ['pipe', 'pipe', 'ignore'] });
+    proc = spawn(BIN, ['--model', model, '--json-input', '--quiet', '--sentence_silence', '0.25'], { stdio: ['pipe', 'pipe', 'pipe'] });
+    let err = '';
+    proc.stderr.on('data', (d) => { err = (err + d).slice(-500); });
+    proc.on('exit', (code) => { if (code) console.error('piper', path.basename(model), code, err); });
     proc.stdout.on('data', (d) => {
       buf += d;
       let i;
