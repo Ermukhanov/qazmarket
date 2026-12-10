@@ -139,14 +139,18 @@ export async function galleryPage(root) {
     const shown = items.filter((g) => !filter || (filter === 'image' || filter === 'video' ? g.kind === filter : String(g.student_id) === filter));
     fill(grid, shown.length ? shown.map((g) => h('button', { class: 'g-item', type: 'button', onclick: () => open(g) },
       g.kind === 'video'
-        ? [h('video', { src: '/media/' + g.file, muted: true, preload: 'metadata', playsinline: true }), h('span', { class: 'play' }, icon('play'))]
+        ? [g.poster
+            ? h('img', { src: '/media/' + g.poster, alt: 'Видео', loading: 'lazy' })
+            // Мұқабасы жоқ видеоның алғашқы кадры көбіне қара — 1-секундтағы кадрды көрсетеміз
+            : h('video', { src: '/media/' + g.file + '#t=1', muted: true, preload: 'metadata', playsinline: true }),
+          h('span', { class: 'play' }, icon('play'))]
         : h('img', { src: '/media/' + g.file, alt: 'Оқушы жұмысы', loading: 'lazy' }),
     )) : empty('Галереяда әзірге жұмыс жоқ.', 'image'));
   }
   function open(g) {
     const canDel = app.me.role === 'specialist' || g.uploaded_by === app.me.id;
     const m = modal('Галерея', h('div', { class: 'lightbox' },
-      g.kind === 'video' ? h('video', { src: '/media/' + g.file, controls: true, autoplay: true, playsinline: true }) : h('img', { src: '/media/' + g.file, alt: 'Оқушы жұмысы' }),
+      g.kind === 'video' ? h('video', { src: '/media/' + g.file, poster: g.poster ? '/media/' + g.poster : undefined, controls: true, autoplay: true, playsinline: true }) : h('img', { src: '/media/' + g.file, alt: 'Оқушы жұмысы' }),
       h('div', { class: 'row between' },
         h('span', { class: 'mut' }, when(g.created_at)),
         canDel && app.me.role !== 'parent' ? h('button', { class: 'btn ghost danger', type: 'button', onclick: async (e) => {

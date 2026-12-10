@@ -142,6 +142,8 @@ function open(file = path.join(DATA_DIR, 'mumkindik.db')) {
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
   `);
+  // Видеоға мұқаба (poster) бағаны — ескі базаларға да қосылады
+  if (!db.prepare('PRAGMA table_info(gallery)').all().some((c) => c.name === 'poster')) db.exec('ALTER TABLE gallery ADD COLUMN poster TEXT');
   return db;
 }
 

@@ -86,5 +86,119 @@
   "mime": "image/jpeg",
   "kind": "image",
   "title": "Телестудияда: Lego модельдері"
+ },
+ {
+  "id": "photo-67d439a0",
+  "file": "p12.bin",
+  "iv": "213107c9f8b07c68a89a2952",
+  "mime": "image/jpeg",
+  "kind": "image",
+  "title": ""
+ },
+ {
+  "id": "photo-af0359d1",
+  "file": "p13.bin",
+  "iv": "90c09dd283a3c4b50de063a3",
+  "mime": "image/jpeg",
+  "kind": "image",
+  "title": ""
+ },
+ {
+  "id": "photo-5ae72185",
+  "file": "p14.bin",
+  "iv": "31c2d38f57cc6d976681a024",
+  "mime": "image/jpeg",
+  "kind": "image",
+  "title": ""
+ },
+ {
+  "id": "photo-500f1ed8",
+  "file": "p15.bin",
+  "iv": "8c231f5cbdf9c9a039a9b0c3",
+  "mime": "image/jpeg",
+  "kind": "image",
+  "title": ""
+ },
+ {
+  "id": "photo-2c97f1dd",
+  "file": "p16.bin",
+  "iv": "d9800ce2c9ad262eb45c11a1",
+  "mime": "image/jpeg",
+  "kind": "image",
+  "title": ""
+ },
+ {
+  "id": "photo-af36452c",
+  "file": "p17.bin",
+  "iv": "915ac9c90954f4d95af7b824",
+  "mime": "image/jpeg",
+  "kind": "image",
+  "title": ""
+ },
+ {
+  "id": "photo-df8dae1b",
+  "file": "p18.bin",
+  "iv": "04d55667f87c6ea092b200fc",
+  "mime": "image/jpeg",
+  "kind": "image",
+  "title": ""
+ },
+ {
+  "id": "photo-a284084b",
+  "file": "p19.bin",
+  "iv": "8945c3fd6f286c5f02d577a3",
+  "mime": "image/jpeg",
+  "kind": "image",
+  "title": ""
+ },
+ {
+  "id": "photo-c5b0c735",
+  "file": "p20.bin",
+  "iv": "8ee2508f78f386de56c47e07",
+  "mime": "image/jpeg",
+  "kind": "image",
+  "title": ""
+ },
+ {
+  "id": "photo-56027379",
+  "file": "p21.bin",
+  "iv": "a1b559a3729ad3fa5793ff95",
+  "mime": "image/jpeg",
+  "kind": "image",
+  "title": ""
+ },
+ {
+  "id": "photo-5dafd160",
+  "file": "p22.bin",
+  "iv": "e0232eef8d6fbdc726b0e0e1",
+  "mime": "image/jpeg",
+  "kind": "image",
+  "title": ""
+ },
+ {
+  "id": "video-v01",
+  "file": "v01.bin",
+  "iv": "337ad7f24839360c30908377",
+  "mime": "video/mp4",
+  "kind": "video",
+  "title": "",
+  "poster": {
+   "file": "v01-poster.bin",
+   "iv": "1e57b459882bc05236bb0434",
+   "mime": "image/jpeg"
+  }
+ },
+ {
+  "id": "video-v02",
+  "file": "v02.bin",
+  "iv": "19c15d20bdcbc698e063abce",
+  "mime": "video/mp4",
+  "kind": "video",
+  "title": "",
+  "poster": {
+   "file": "v02-poster.bin",
+   "iv": "264088be507886c7f134087f",
+   "mime": "image/jpeg"
+  }
  }
 ]

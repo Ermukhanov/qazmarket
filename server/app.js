@@ -447,7 +447,7 @@ function createApp(db, { mediaDir }) {
   // ---------- Галерея (ортақ) ----------
   const ALLOWED = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov' };
   app.get('/api/gallery', auth(), (req, res) => {
-    res.json(db.prepare(`SELECT g.id, g.file, g.kind, g.title, g.created_at, g.student_id, g.uploaded_by, s.name AS student_name, s.grade, u.name AS uploader
+    res.json(db.prepare(`SELECT g.id, g.file, g.kind, g.title, g.poster, g.created_at, g.student_id, g.uploaded_by, s.name AS student_name, s.grade, u.name AS uploader
       FROM gallery g LEFT JOIN users s ON s.id = g.student_id JOIN users u ON u.id = g.uploaded_by ORDER BY g.id DESC`).all());
   });
   app.post('/api/gallery', auth('specialist', 'student'), (req, res) => {
@@ -485,6 +485,7 @@ function createApp(db, { mediaDir }) {
     if (req.user.role === 'student' && g.uploaded_by !== req.user.id) return bad(res, 403, 'Тек өз жұмысыңызды өшіре аласыз');
     db.prepare('DELETE FROM gallery WHERE id = ?').run(g.id);
     fs.rm(path.join(mediaDir, g.file), () => {});
+    if (g.poster) fs.rm(path.join(mediaDir, path.basename(g.poster)), () => {});
     log(req.user, 'gallery.delete', g.id);
     res.json({ ok: true });
   });

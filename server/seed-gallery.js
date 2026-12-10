@@ -6,6 +6,19 @@ const path = require('node:path');
 
 const DIR = path.join(__dirname, '..', 'seed', 'gallery');
 
+const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov' };
+
+// Шифрланған файлды ашып, media қалтасына кездейсоқ атпен жазады
+function unpack(key, name, iv, mime, mediaDir) {
+  const blob = fs.readFileSync(path.join(DIR, path.basename(name)));
+  const d = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(iv, 'hex'));
+  d.setAuthTag(blob.subarray(blob.length - 16));
+  const data = Buffer.concat([d.update(blob.subarray(0, blob.length - 16)), d.final()]);
+  const file = crypto.randomBytes(12).toString('hex') + '.' + (EXT[mime] || 'bin');
+  fs.writeFileSync(path.join(mediaDir, file), data);
+  return file;
+}
+
 function importSeedGallery(db, mediaDir) {
   const hex = process.env.GALLERY_SEED_KEY;
   const manifestFile = path.join(DIR, 'manifest.json');
@@ -19,14 +32,9 @@ function importSeedGallery(db, mediaDir) {
   for (const item of JSON.parse(fs.readFileSync(manifestFile, 'utf8'))) {
     if (done.get(item.id)) continue;
     try {
-      const blob = fs.readFileSync(path.join(DIR, path.basename(item.file)));
-      const d = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(item.iv, 'hex'));
-      d.setAuthTag(blob.subarray(blob.length - 16));
-      const data = Buffer.concat([d.update(blob.subarray(0, blob.length - 16)), d.final()]);
-      const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov' }[item.mime] || 'bin';
-      const file = crypto.randomBytes(12).toString('hex') + '.' + ext;
-      fs.writeFileSync(path.join(mediaDir, file), data);
-      db.prepare('INSERT INTO gallery (file, mime, kind, title, uploaded_by) VALUES (?, ?, ?, ?, ?)').run(file, item.mime, item.kind, item.title, owner.id);
+      const file = unpack(key, item.file, item.iv, item.mime, mediaDir);
+      const poster = item.poster ? unpack(key, item.poster.file, item.poster.iv, item.poster.mime || 'image/jpeg', mediaDir) : null;
+      db.prepare('INSERT INTO gallery (file, mime, kind, title, poster, uploaded_by) VALUES (?, ?, ?, ?, ?, ?)').run(file, item.mime, item.kind, item.title || null, poster, owner.id);
       db.prepare('INSERT INTO seed_imports (id) VALUES (?)').run(item.id);
       n += 1;
     } catch (e) {
