@@ -14,13 +14,19 @@ const MODEL = modelPath(VOICE);
 const SPEAKER = Number(process.env.TTS_SPEAKER || 0);
 const WORKERS = Math.max(1, Math.min(Number(process.env.TTS_WORKERS) || os.availableParallelism?.() || os.cpus().length, 6));
 
+let workerNo = 0;
 function worker(model = MODEL) {
+  const no = workerNo++;
   let proc = null;
   let buf = '';
   let busy = false;
   let current = null;
   function start() {
-    proc = spawn(BIN, ['--model', model, '--json-input', '--quiet', '--sentence_silence', '0.25'], { stdio: ['pipe', 'pipe', 'pipe'] });
+    const args = ['--model', model, '--json-input', '--quiet', '--sentence_silence', '0.25'];
+    // Әр процесті өз ядроларына бекітеміз: әйтпесе onnxruntime сервердің барлық ядросына ағын ашып, бір-біріне кедергі жасайды
+    const pin = Number(process.env.TTS_PIN || 0);
+    proc = pin ? spawn('taskset', ['-c', `${no * pin}-${no * pin + pin - 1}`, BIN, ...args], { stdio: ['pipe', 'pipe', 'pipe'] })
+      : spawn(BIN, args, { stdio: ['pipe', 'pipe', 'pipe'] });
     let err = '';
     proc.stderr.on('data', (d) => { err = (err + d).slice(-500); });
     proc.on('exit', (code, sig) => { if (code || sig) console.error('piper', path.basename(model), code || sig, err); });
