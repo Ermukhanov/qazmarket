@@ -76,4 +76,21 @@ function seed(db) {
   console.log(`Демо аккаунттар: oqushy, ata, aleumettik, psixolog, mugalim — құпиясөз: ${DEMO_PASSWORD}`);
 }
 
-module.exports = { seed, DEMO_PASSWORD };
+// Демо аккаунттарды әр іске қосылғанда жөндейміз: бір мектепке, поштасы бар, құпиясөзі — mumkindik.
+// Осылайша көрсетуге арналған кіру әрдайым жұмыс істейді. Нақты пайдаланушыларға тиіспейді.
+const DEMO_SCHOOL = 'Өрле демо-мектебі';
+const DEMO_EMAILS = { aleumettik: 'aleumettik@orle.kz', psixolog: 'psixolog@orle.kz', mugalim: 'mugalim@orle.kz', oqushy: 'oqushy@orle.kz', aruzhan: 'aruzhan@orle.kz', ata: 'ata@orle.kz' };
+function ensureDemo(db) {
+  if (process.env.DEMO_MODE !== '1') return;
+  const key = DEMO_SCHOOL.toLocaleLowerCase('kk');
+  db.prepare('INSERT OR IGNORE INTO schools (name, norm) VALUES (?, ?)').run(DEMO_SCHOOL, key);
+  const school = db.prepare('SELECT id FROM schools WHERE norm = ?').get(key).id;
+  const pass = hashPassword(DEMO_PASSWORD);
+  for (const [login, email] of Object.entries(DEMO_EMAILS)) {
+    db.prepare("UPDATE users SET email = ?, school_id = ?, status = 'active', pass = ? WHERE login = ?").run(email, school, pass, login);
+  }
+  // Демо мамандар қосқан оқушылар да демо-мектепте болсын
+  db.prepare("UPDATE users SET school_id = ? WHERE school_id IS NULL AND role != 'parent'").run(school);
+}
+
+module.exports = { seed, ensureDemo, DEMO_PASSWORD, DEMO_EMAILS };

@@ -142,6 +142,22 @@ function open(file = path.join(DATA_DIR, 'mumkindik.db')) {
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
   `);
+  // Мектептер және тіркелу үшін қосымша бағандар (ескі базаларға да қосылады)
+  db.exec(`CREATE TABLE IF NOT EXISTS schools (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    norm TEXT NOT NULL UNIQUE, -- кіші әріппен, бос орынсыз: «Ақтөбе №21» = «ақтөбе  №21»
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`);
+  const ucols = db.prepare('PRAGMA table_info(users)').all().map((c) => c.name);
+  const addCol = (name, def) => { if (!ucols.includes(name)) db.exec(`ALTER TABLE users ADD COLUMN ${name} ${def}`); };
+  addCol('email', 'TEXT COLLATE NOCASE');
+  addCol('school_id', 'INTEGER REFERENCES schools(id)');
+  addCol('status', "TEXT NOT NULL DEFAULT 'active'");
+  addCol('subject', 'TEXT');
+  addCol('invite_code', 'TEXT');
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS users_email ON users(email) WHERE email IS NOT NULL');
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS users_invite ON users(invite_code) WHERE invite_code IS NOT NULL');
   // Видеоға мұқаба (poster) бағаны — ескі базаларға да қосылады
   if (!db.prepare('PRAGMA table_info(gallery)').all().some((c) => c.name === 'poster')) db.exec('ALTER TABLE gallery ADD COLUMN poster TEXT');
   return db;

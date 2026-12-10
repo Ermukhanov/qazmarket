@@ -147,3 +147,10 @@ export function empty(text, iconName = 'sparkle') {
   return h('div', { class: 'empty' }, icon(iconName), h('p', null, text));
 }
 export function initials(name) { return String(name || '?').split(/\s+/).map((p) => p[0]).slice(0, 2).join('').toUpperCase(); }
+
+// Аты-жөніндегі «аты»: тегі мен әкесінің атын (-ұлы, -қызы, -ов, -ева…) өткізіп жібереміз
+export function firstName(full) {
+  const parts = String(full || '').trim().split(/\s+/);
+  const family = /(ұлы|улы|қызы|кызы|ов|ова|ев|ева|ин|ина|вич|вна)$/iu;
+  return parts.find((w) => !family.test(w)) || parts[0] || '';
+}

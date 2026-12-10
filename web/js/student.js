@@ -1,7 +1,9 @@
 // 1-профиль: ОҚУШЫ — «Менің мүмкіндіктерім»
-import { h, fill, icon, api, toast, busy, field, input, textarea, select, hints, formData, when, dateOnly, empty } from './ui.js';
+import { h, fill, icon, api, toast, busy, field, input, textarea, select, hints, formData, when, dateOnly, empty , firstName } from './ui.js';
 import { app } from './state.js';
 import { avatar, AVATAR_KEYS, devMap, routeStepper, thread, pageHead, galleryPage, aiPage, authorLabel, subName, hub, onboarding, groupCard } from './parts.js';
+import { inviteCard } from './auth.js';
+import { settings } from './parent.js';
 
 const TILES = [
   ['page', 'Менің парақшам', 'user', 'Мен туралы, ұраным, арманым'],
@@ -23,7 +25,7 @@ const GROUPS = {
   talk: { title: 'Байланыс', sub: 'Мамандар мен ата-анаңа жаз немесе көмек сұра.', tabs: [['help', 'Маған қолдау керек', 'hand'], ['messages', 'Хабарламалар', 'chat']] },
 };
 const GROUP_OF = Object.fromEntries(Object.entries(GROUPS).flatMap(([g, d]) => d.tabs.map(([k]) => [k, g])));
-export const STUDENT_NAV = [['', 'Басты', 'home'], ['me', 'Мен', 'user'], ['grow', 'Дамуым', 'map'], ['day', 'Менің күнім', 'smile'], ['talk', 'Байланыс', 'chat'], ['gallery', 'Галерея', 'image'], ['ai', 'ЖИ-көмекші', 'sparkle']];
+export const STUDENT_NAV = [['', 'Басты', 'home'], ['me', 'Мен', 'user'], ['grow', 'Дамуым', 'map'], ['day', 'Менің күнім', 'smile'], ['talk', 'Байланыс', 'chat'], ['gallery', 'Галерея', 'image'], ['ai', 'ЖИ-көмекші', 'sparkle'], ['settings', 'Баптаулар', 'settings']];
 export const STUDENT_TABS = [['', 'Басты', 'home'], ['me', 'Мен', 'user'], ['grow', 'Дамуым', 'map'], ['gallery', 'Галерея', 'image']];
 
 const MOOD_ICONS = { 1: 'mood-1', 2: 'mood-2', 3: 'mood-3', 4: 'mood-4', 5: 'mood-5' };
@@ -33,6 +35,7 @@ export async function studentView(root, route) {
   const [page] = route;
   if (page === 'gallery') return galleryPage(root);
   if (page === 'ai') return aiPage(root, { studentId: id });
+  if (page === 'settings') return settings(root);
   const data = await api('/student/' + id);
   const reload = () => studentView(root, route);
   const S = app.schema;
@@ -63,12 +66,13 @@ function home(root, data) {
   fill(root,
     h('section', { class: 'hello' },
       avatar(app.me.name, p.avatar, 56),
-      h('div', null, h('h1', { tabindex: '-1' }, 'Сәлем, ' + app.me.name.split(' ')[0] + '!'), h('p', { class: 'mut' }, p.motto ? '«' + p.motto + '»' : 'Бүгін не жасаймыз?'))),
+      h('div', null, h('h1', { tabindex: '-1' }, 'Сәлем, ' + firstName(app.me.name) + '!'), h('p', { class: 'mut' }, p.motto ? '«' + p.motto + '»' : 'Бүгін не жасаймыз?'))),
     onboarding('student', [['Өзің туралы жаз — «Мен»', '#/me/page'], ['Көңіл күйіңді белгіле', '#/day/mood'], ['Даму картаңды қара', '#/grow/map']]),
     h('section', { class: 'card mood-card' },
       h('b', null, todayDone ? 'Рақмет! Бүгінгі көңіл күйің жазылды' : 'Бүгін көңіл күйің қалай?'),
       h('div', { class: 'mood-row' }, Object.entries(app.schema.MOODS).map(([v, t]) => h('a', { class: 'mood-btn m' + v, href: '#/day/mood?m=' + v, 'aria-label': t, title: t }, icon(MOOD_ICONS[v]))))),
     next ? h('a', { class: 'next-card', href: next[2] }, h('span', { class: 'next-ic' }, icon(next[3])), h('span', null, h('small', null, 'Келесі қадам'), h('b', null, next[0]), h('span', { class: 'mut' }, next[1])), icon('arrow-right')) : null,
+    !app.me.parents?.length ? inviteCard() : null,
     h('div', { class: 'gcards' },
       groupCard('#/me', 'user', 'Мен', 'Парақшам, қабілеттерім, қызығушылықтарым', 'violet', filled ? filled + '/5' : null),
       groupCard('#/grow', 'map', 'Дамуым', 'Даму картам және мақсаттарым', 'blue'),

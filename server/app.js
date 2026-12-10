@@ -43,9 +43,11 @@ function createApp(db, { mediaDir }) {
   });
 
   const q = {
-    userByLogin: db.prepare('SELECT * FROM users WHERE login = ?'),
-    userById: db.prepare('SELECT id, role, sub, login, name, grade, route_stage FROM users WHERE id = ?'),
-    session: db.prepare('SELECT u.id, u.role, u.sub, u.login, u.name, u.grade, s.expires_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ?'),
+    userByLogin: db.prepare('SELECT * FROM users WHERE login = ? OR email = ? ORDER BY email = ? DESC LIMIT 1'),
+    userByEmail: db.prepare('SELECT * FROM users WHERE email = ? OR login = ?'),
+    userById: db.prepare('SELECT id, role, sub, login, name, grade, route_stage, school_id, status FROM users WHERE id = ?'),
+    session: db.prepare('SELECT u.id, u.role, u.sub, u.login, u.email, u.name, u.grade, u.school_id, u.status, u.subject, s.expires_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ?'),
+    school: db.prepare('SELECT id, name FROM schools WHERE id = ?'),
     children: db.prepare(`SELECT u.id, u.name, u.grade, u.route_stage FROM parent_child pc JOIN users u ON u.id = pc.student_id WHERE pc.parent_id = ? ORDER BY u.name`),
     parents: db.prepare(`SELECT u.id, u.name, u.login FROM parent_child pc JOIN users u ON u.id = pc.parent_id WHERE pc.student_id = ?`),
     isParentOf: db.prepare('SELECT 1 FROM parent_child WHERE parent_id = ? AND student_id = ?'),
@@ -74,6 +76,7 @@ function createApp(db, { mediaDir }) {
   }
   const auth = (...roles) => (req, res, next) => {
     if (!req.user) return bad(res, 401, 'Жүйеге кіріңіз');
+    if (req.user.status === 'pending') return bad(res, 403, 'Тіркелуіңізді мектептегі маман әлі растаған жоқ');
     if (roles.length && !roles.includes(req.user.role)) return bad(res, 403, 'Бұл әрекет сіздің рөліңізге қолжетімсіз');
     next();
   };
@@ -85,10 +88,11 @@ function createApp(db, { mediaDir }) {
     next();
   });
 
-  // Оқушыға қолжетімділік: оқушы — өзі, ата-ана — өз баласы, маман — барлығы
+  // Оқушыға қолжетімділік: оқушы — өзі, ата-ана — өз баласы, маман — өз мектебінің оқушылары
+  const sameSchool = db.prepare("SELECT 1 FROM users WHERE id = ? AND role = 'student' AND school_id IS ?");
   function canSee(user, studentId) {
-    if (!user) return false;
-    if (user.role === 'specialist') return true;
+    if (!user || user.status === 'pending') return false;
+    if (user.role === 'specialist') return !!sameSchool.get(studentId, user.school_id);
     if (user.role === 'student') return user.id === studentId;
     if (user.role === 'parent') return !!q.isParentOf.get(user.id, studentId);
     return false;
@@ -117,15 +121,14 @@ function createApp(db, { mediaDir }) {
   app.get('/api/schema', (req, res) => res.json(S));
   app.get('/api/demo', (req, res) => res.json(process.env.DEMO_MODE === '1' ? {
     demo: true, password: 'mumkindik',
-    accounts: { student: ['oqushy'], parent: ['ata'], specialist: ['aleumettik', 'psixolog', 'mugalim'] },
+    accounts: { student: ['oqushy@orle.kz'], parent: ['ata@orle.kz'], specialist: ['aleumettik@orle.kz', 'psixolog@orle.kz', 'mugalim@orle.kz'] },
   } : { demo: false }));
 
   app.post('/api/login', (req, res) => {
     if (limited('login:' + req.ip, 20)) return bad(res, 429, 'Тым көп әрекет. Бір минуттан кейін қайталаңыз');
-    const login = str(req.body.login, 64), password = String(req.body.password || ''), role = str(req.body.role, 20);
-    const u = q.userByLogin.get(login);
-    if (!u || !checkPassword(password, u.pass)) return bad(res, 401, 'Логин немесе құпиясөз қате');
-    if (role && u.role !== role) return bad(res, 403, 'Бұл аккаунт басқа рөлге тиесілі. Дұрыс рөлді таңдаңыз');
+    const login = str(req.body.login || req.body.email, 120).toLowerCase(), password = String(req.body.password || '');
+    const u = q.userByLogin.get(login, login, login);
+    if (!u || !checkPassword(password, u.pass)) return bad(res, 401, 'Пошта немесе құпиясөз қате');
     setSession(res, req, u.id);
     log(u, 'login');
     res.json({ ok: true });
@@ -138,17 +141,155 @@ function createApp(db, { mediaDir }) {
   app.get('/api/me', (req, res) => {
     if (!req.user) return res.json(null);
     const u = req.user;
-    const me = { id: u.id, role: u.role, sub: u.sub, login: u.login, name: u.name, grade: u.grade };
+    const me = { id: u.id, role: u.role, sub: u.sub, login: u.login, email: u.email || u.login, name: u.name, grade: u.grade, status: u.status, subject: u.subject, school: u.school_id ? q.school.get(u.school_id)?.name : null };
     if (u.role === 'parent') me.children = q.children.all(u.id);
+    if (u.role === 'student') {
+      me.invite_code = inviteCodeFor(u.id);
+      me.parents = q.parents.all(u.id).map((p) => ({ name: p.name }));
+    }
+    if (u.role === 'specialist' && u.status === 'active') me.pending_staff = db.prepare("SELECT COUNT(*) AS n FROM users WHERE role = 'specialist' AND status = 'pending' AND school_id IS ?").get(u.school_id).n;
     res.json(me);
   });
   app.put('/api/me/password', auth(), (req, res) => {
-    const row = q.userByLogin.get(req.user.login);
+    const row = db.prepare('SELECT pass FROM users WHERE id = ?').get(req.user.id);
     if (!checkPassword(String(req.body.old || ''), row.pass)) return bad(res, 400, 'Ескі құпиясөз қате');
     const pw = String(req.body.password || '');
     if (pw.length < 6) return bad(res, 400, 'Жаңа құпиясөз кемінде 6 таңба болсын');
     db.prepare('UPDATE users SET pass = ? WHERE id = ?').run(hashPassword(pw), req.user.id);
     log(req.user, 'password');
+    res.json({ ok: true });
+  });
+
+  // ---------- Тіркелу ----------
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  function newInviteCode() {
+    for (;;) {
+      const code = Array.from(crypto.randomBytes(6), (b) => CODE_ABC[b % CODE_ABC.length]).join('');
+      if (!db.prepare('SELECT 1 FROM users WHERE invite_code = ?').get(code)) return code;
+    }
+  }
+  function inviteCodeFor(studentId) {
+    const row = db.prepare('SELECT invite_code FROM users WHERE id = ?').get(studentId);
+    if (row?.invite_code) return row.invite_code;
+    const code = newInviteCode();
+    db.prepare('UPDATE users SET invite_code = ? WHERE id = ?').run(code, studentId);
+    return code;
+  }
+  // Қазақ әріптерін де ескеретін салыстыру (SQLite NOCASE тек латынға жұмыс істейді)
+  const norm = (v) => String(v || '').toLocaleLowerCase('kk').replace(/[«»"'`]/g, '').replace(/\s+/g, ' ').trim();
+  function schoolId(name) {
+    const clean = str(name, 120).replace(/\s+/g, ' ');
+    if (clean.length < 3) return null;
+    const row = db.prepare('SELECT id FROM schools WHERE norm = ?').get(norm(clean));
+    return row ? row.id : Number(db.prepare('INSERT INTO schools (name, norm) VALUES (?, ?)').run(clean, norm(clean)).lastInsertRowid);
+  }
+  // Ата-ананы баласымен байланыстыру: шақыру коды немесе баланың поштасы/аты-жөні + құпиясөзі
+  function findChild(body) {
+    const code = str(body.code, 12).toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (code) {
+      const st = db.prepare("SELECT id, name FROM users WHERE role = 'student' AND invite_code = ?").get(code);
+      return st || { error: 'Шақыру коды табылмады. Баладан кодты қайта сұраңыз' };
+    }
+    const who = str(body.child, 120).replace(/\s+/g, ' ');
+    const pw = String(body.childPassword || '');
+    if (!who && !pw) return null;
+    if (!who || !pw) return { error: 'Баланың поштасын (немесе аты-жөнін) және құпиясөзін жазыңыз' };
+    const rows = who.includes('@')
+      ? db.prepare("SELECT id, name, pass FROM users WHERE role = 'student' AND (email = ? OR login = ?)").all(who.toLowerCase(), who.toLowerCase())
+      : db.prepare("SELECT id, name, pass FROM users WHERE role = 'student'").all().filter((r) => norm(r.name) === norm(who)).slice(0, 20);
+    const st = rows.find((r) => checkPassword(pw, r.pass));
+    return st ? { id: st.id, name: st.name } : { error: 'Бала табылмады немесе құпиясөзі қате' };
+  }
+  function linkChild(parentId, childId) {
+    db.prepare('INSERT OR IGNORE INTO parent_child (parent_id, student_id) VALUES (?, ?)').run(parentId, childId);
+  }
+
+  app.get('/api/schools', (req, res) => {
+    const term = str(req.query.q, 60);
+    res.json(db.prepare(`SELECT name FROM schools WHERE norm LIKE ? ORDER BY name LIMIT 30`).all('%' + norm(term) + '%').map((r) => r.name));
+  });
+
+  app.post('/api/register', (req, res) => {
+    if (limited('register:' + req.ip, 10)) return bad(res, 429, 'Тым көп әрекет. Бір минуттан кейін қайталаңыз');
+    const b = req.body || {};
+    const role = ['student', 'parent', 'specialist'].includes(b.role) ? b.role : null;
+    if (!role) return bad(res, 400, 'Рөлді таңдаңыз');
+    const name = str(b.name, 100).replace(/\s+/g, ' ');
+    const email = str(b.email, 120).toLowerCase();
+    const pw = String(b.password || ''), pw2 = String(b.password2 || '');
+    if (name.split(' ').length < 2 || name.length < 5) return bad(res, 400, 'Аты-жөніңізді толық жазыңыз (тегі және аты)');
+    if (!EMAIL_RE.test(email)) return bad(res, 400, 'Электрондық пошта дұрыс емес');
+    if (pw.length < 6) return bad(res, 400, 'Құпиясөз кемінде 6 таңба болсын');
+    if (pw !== pw2) return bad(res, 400, 'Құпиясөздер сәйкес келмейді');
+    if (q.userByEmail.get(email, email)) return bad(res, 409, 'Бұл поштамен аккаунт бар. Кіру бетіне өтіңіз');
+
+    let school = null, grade = null, sub = null, subject = null, status = 'active', child = null;
+    if (role === 'student' || role === 'specialist') {
+      school = schoolId(b.school);
+      if (!school) return bad(res, 400, 'Мектепті жазыңыз');
+    }
+    if (role === 'student') {
+      grade = str(b.grade, 12).replace(/\s+/g, ' ');
+      if (!/^(0|[1-9]|1[0-2])( ?[А-ЯӘҒҚҢӨҰҮҺІA-Z])?$/iu.test(grade)) return bad(res, 400, 'Сыныпты таңдаңыз');
+    }
+    if (role === 'specialist') {
+      sub = ['social', 'psych', 'teacher'].includes(b.sub) ? b.sub : null;
+      if (!sub) return bad(res, 400, 'Лауазымыңызды таңдаңыз');
+      subject = sub === 'teacher' ? str(b.subject, 80) || null : null;
+      // Мектептің алғашқы маманы бірден белсенді, қалғандарын әріптесі растайды
+      const hasActive = db.prepare("SELECT 1 FROM users WHERE role = 'specialist' AND status = 'active' AND school_id = ?").get(school);
+      status = hasActive ? 'pending' : 'active';
+    }
+    if (role === 'parent') {
+      child = findChild(b);
+      if (child?.error) return bad(res, 400, child.error);
+    }
+    const id = Number(db.prepare('INSERT INTO users (role, sub, login, email, pass, name, grade, school_id, status, subject) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(role, sub, email, email, hashPassword(pw), name, grade, school, status, subject).lastInsertRowid);
+    if (role === 'student') inviteCodeFor(id);
+    if (child) linkChild(id, child.id);
+    log({ id }, 'register.' + role, id);
+    setSession(res, req, id);
+    res.json({ ok: true, status, child: child ? child.name : null });
+  });
+
+  // Ата-ана кейін баласын қосады
+  app.post('/api/me/children', auth('parent'), (req, res) => {
+    if (limited('link:' + req.user.id, 6)) return bad(res, 429, 'Тым көп әрекет. Бір минуттан кейін қайталаңыз');
+    const child = findChild(req.body || {});
+    if (!child) return bad(res, 400, 'Шақыру кодын немесе баланың деректерін жазыңыз');
+    if (child.error) return bad(res, 400, child.error);
+    linkChild(req.user.id, child.id);
+    log(req.user, 'parent.link', child.id);
+    res.json({ ok: true, child: child.name });
+  });
+  app.post('/api/me/invite', auth('student'), (req, res) => {
+    const code = newInviteCode();
+    db.prepare('UPDATE users SET invite_code = ? WHERE id = ?').run(code, req.user.id);
+    res.json({ code });
+  });
+
+  // Мектеп мамандары: жаңа маманды растау
+  app.get('/api/staff', auth('specialist'), (req, res) => {
+    res.json(db.prepare("SELECT id, name, email, sub, subject, status, created_at FROM users WHERE role = 'specialist' AND school_id IS ? ORDER BY status = 'active', name").all(req.user.school_id));
+  });
+  function staffParam(req, res) {
+    const u = db.prepare("SELECT id, status FROM users WHERE id = ? AND role = 'specialist' AND school_id IS ?").get(Number(req.params.uid), req.user.school_id);
+    if (!u) { bad(res, 404, 'Маман табылмады'); return null; }
+    return u;
+  }
+  app.post('/api/staff/:uid/approve', auth('specialist'), (req, res) => {
+    const u = staffParam(req, res); if (!u) return;
+    db.prepare("UPDATE users SET status = 'active' WHERE id = ?").run(u.id);
+    log(req.user, 'staff.approve', u.id);
+    res.json({ ok: true });
+  });
+  app.delete('/api/staff/:uid', auth('specialist'), (req, res) => {
+    const u = staffParam(req, res); if (!u) return;
+    if (u.status !== 'pending') return bad(res, 400, 'Тек расталмаған өтінішті қабылдамауға болады');
+    db.prepare('DELETE FROM users WHERE id = ?').run(u.id);
+    log(req.user, 'staff.reject', u.id);
     res.json({ ok: true });
   });
 
@@ -160,7 +301,7 @@ function createApp(db, { mediaDir }) {
         (SELECT COUNT(*) FROM help_requests h WHERE h.student_id = u.id AND h.status = 'open') AS open_help,
         (SELECT COUNT(*) FROM tasks t WHERE t.student_id = u.id AND t.status != 'done') AS open_tasks,
         (SELECT COUNT(*) FROM goals g WHERE g.student_id = u.id AND g.status = 'active') AS active_goals
-      FROM users u WHERE u.role = 'student' ORDER BY u.grade, u.name`).all();
+      FROM users u WHERE u.role = 'student' AND u.school_id IS ? ORDER BY u.grade, u.name`).all(req.user.school_id);
     res.json(rows);
   });
 
@@ -178,7 +319,7 @@ function createApp(db, { mediaDir }) {
     const slug = translit(name.split(/\s+/)[0]);
     const studentLogin = uniqueLogin(str(req.body.login, 32) || slug);
     const sPass = genPassword();
-    const sid = db.prepare('INSERT INTO users (role, login, pass, name, grade) VALUES (?, ?, ?, ?, ?)').run('student', studentLogin, hashPassword(sPass), name, grade).lastInsertRowid;
+    const sid = db.prepare('INSERT INTO users (role, login, pass, name, grade, school_id) VALUES (?, ?, ?, ?, ?, ?)').run('student', studentLogin, hashPassword(sPass), name, grade, req.user.school_id).lastInsertRowid;
     const out = { student: { id: Number(sid), login: studentLogin, password: sPass } };
     if (parentName) {
       const parentLogin = uniqueLogin('ata' + slug);
@@ -194,6 +335,10 @@ function createApp(db, { mediaDir }) {
   app.post('/api/users/:uid/reset', auth('specialist'), (req, res) => {
     const u = q.userById.get(Number(req.params.uid));
     if (!u || u.role === 'specialist') return bad(res, 404, 'Пайдаланушы табылмады');
+    // Тек өз мектебінің оқушысы немесе сол оқушының ата-анасы
+    const ok = u.role === 'student' ? canSee(req.user, u.id)
+      : db.prepare('SELECT student_id FROM parent_child WHERE parent_id = ?').all(u.id).some((r) => canSee(req.user, r.student_id));
+    if (!ok) return bad(res, 403, 'Бұл пайдаланушыға рұқсат жоқ');
     const pw = genPassword();
     db.prepare('UPDATE users SET pass = ? WHERE id = ?').run(hashPassword(pw), u.id);
     db.prepare('DELETE FROM sessions WHERE user_id = ?').run(u.id);
@@ -289,7 +434,7 @@ function createApp(db, { mediaDir }) {
   });
   app.get('/api/help', auth('specialist'), (req, res) => {
     res.json(db.prepare(`SELECT h.*, u.name AS student_name, u.grade FROM help_requests h JOIN users u ON u.id = h.student_id
-      ORDER BY h.status = 'answered', h.to_sub = ? DESC, h.id DESC LIMIT 200`).all(req.user.sub));
+      WHERE u.school_id IS ? ORDER BY h.status = 'answered', h.to_sub = ? DESC, h.id DESC LIMIT 200`).all(req.user.school_id, req.user.sub));
   });
 
   // Тапсырмалар: маман береді, оқушы мәртебесін өзгертеді
@@ -400,7 +545,7 @@ function createApp(db, { mediaDir }) {
   });
   app.get('/api/meetings', auth('specialist'), (req, res) => {
     res.json(db.prepare(`SELECT m.*, u.name AS student_name, u.grade FROM meetings m JOIN users u ON u.id = m.student_id
-      WHERE m.status IN ('requested','scheduled') ORDER BY m.status = 'scheduled', COALESCE(m.when_at, m.created_at)`).all());
+      WHERE m.status IN ('requested','scheduled') AND u.school_id IS ? ORDER BY m.status = 'scheduled', COALESCE(m.when_at, m.created_at)`).all(req.user.school_id));
   });
 
   // Отбасылық даму күнделігі
@@ -429,20 +574,25 @@ function createApp(db, { mediaDir }) {
 
   // Даму аналитикасы (топтық — жеке деректерсіз)
   app.get('/api/analytics', auth('specialist'), (req, res) => {
-    const students = db.prepare("SELECT COUNT(*) AS n FROM users WHERE role = 'student'").get().n;
+    const sc = req.user.school_id;
+    const mine = "student_id IN (SELECT id FROM users WHERE role = 'student' AND school_id IS ?)";
+    const students = db.prepare("SELECT COUNT(*) AS n FROM users WHERE role = 'student' AND school_id IS ?").get(sc).n;
     const latest = db.prepare(`SELECT direction, AVG(score) AS avg FROM assessments a
-      WHERE id IN (SELECT MAX(id) FROM assessments GROUP BY student_id, direction) GROUP BY direction`).all();
+      WHERE id IN (SELECT MAX(id) FROM assessments WHERE ${mine} GROUP BY student_id, direction) GROUP BY direction`).all(sc);
     const first = db.prepare(`SELECT direction, AVG(score) AS avg FROM assessments a
-      WHERE id IN (SELECT MIN(id) FROM assessments GROUP BY student_id, direction) GROUP BY direction`).all();
-    const moods = db.prepare("SELECT mood, COUNT(*) AS n FROM moods WHERE created_at >= datetime('now','-14 days') GROUP BY mood").all();
-    const route = db.prepare("SELECT route_stage AS stage, COUNT(*) AS n FROM users WHERE role = 'student' GROUP BY route_stage").all();
-    const tasks = db.prepare('SELECT status, COUNT(*) AS n FROM tasks GROUP BY status').all();
-    const help = db.prepare("SELECT COUNT(*) AS n FROM help_requests WHERE status = 'open'").get().n;
-    const goals = db.prepare('SELECT status, COUNT(*) AS n FROM goals GROUP BY status').all();
+      WHERE id IN (SELECT MIN(id) FROM assessments WHERE ${mine} GROUP BY student_id, direction) GROUP BY direction`).all(sc);
+    const moods = db.prepare(`SELECT mood, COUNT(*) AS n FROM moods WHERE created_at >= datetime('now','-14 days') AND ${mine} GROUP BY mood`).all(sc);
+    const route = db.prepare("SELECT route_stage AS stage, COUNT(*) AS n FROM users WHERE role = 'student' AND school_id IS ? GROUP BY route_stage").all(sc);
+    const tasks = db.prepare(`SELECT status, COUNT(*) AS n FROM tasks WHERE ${mine} GROUP BY status`).all(sc);
+    const help = db.prepare(`SELECT COUNT(*) AS n FROM help_requests WHERE status = 'open' AND ${mine}`).get(sc).n;
+    const goals = db.prepare(`SELECT status, COUNT(*) AS n FROM goals WHERE ${mine} GROUP BY status`).all(sc);
     res.json({ students, latest, first, moods, route, tasks, help, goals });
   });
   app.get('/api/audit', auth('specialist'), (req, res) => {
-    res.json(db.prepare(`SELECT a.action, a.target, a.created_at, u.name, u.role FROM audit a LEFT JOIN users u ON u.id = a.user_id ORDER BY a.id DESC LIMIT 100`).all());
+    // Тек өз мектебінің пайдаланушыларының әрекеттері
+    res.json(db.prepare(`SELECT a.action, a.target, a.created_at, u.name, u.role FROM audit a JOIN users u ON u.id = a.user_id
+      WHERE u.school_id IS ? OR u.id IN (SELECT pc.parent_id FROM parent_child pc JOIN users st ON st.id = pc.student_id WHERE st.school_id IS ?)
+      ORDER BY a.id DESC LIMIT 100`).all(req.user.school_id, req.user.school_id));
   });
 
   // ---------- Галерея (ортақ) ----------

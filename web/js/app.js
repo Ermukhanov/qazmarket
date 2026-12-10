@@ -5,6 +5,7 @@ import { studentView, STUDENT_NAV, STUDENT_TABS } from './student.js';
 import { parentView, PARENT_NAV, PARENT_TABS } from './parent.js';
 import { specialistView, SPECIALIST_NAV, SPECIALIST_TABS } from './specialist.js';
 import { avatar, subName, openAI } from './parts.js';
+import { loginPage, registerPage, pendingPage } from './auth.js';
 
 const ROLES = {
   student: { title: 'Оқушы', sub: 'Менің мүмкіндіктерім', icon: 'star', text: 'Қабілеттерің, қызығушылықтарың, жетістіктерің және арманың.' },
@@ -37,8 +38,17 @@ function parts() {
 let shell = null;
 async function render() {
   const p = parts();
-  if (!app.me) { shell = null; return p[0] === 'login' && ROLES[p[1]] ? loginPage(p[1]) : landing(); }
-  if (p[0] === 'login') { location.hash = '#/'; return; }
+  if (!app.me) {
+    shell = null;
+    if (p[0] === 'login') return loginPage(root, authCtx('register'));
+    if (p[0] === 'register') return registerPage(root, authCtx('login'), p[1], p[2] || '');
+    return landing();
+  }
+  if (p[0] === 'login' || p[0] === 'register') { location.hash = '#/'; return; }
+  if (app.me.status === 'pending') {
+    shell = null;
+    return pendingPage(root, { header: () => authHeader(), logout, refresh: async () => { app.me = await api('/me'); render(); } });
+  }
   if (!shell) shell = buildShell();
   markNav(p[0] || '');
   const main = shell.main;
@@ -61,22 +71,22 @@ async function render() {
 const AUDIENCE = [
   ['student', 'grad', 'Балаға', 'Қызығушылығыңды анықта, қабілетіңді дамыт, жетістігіңді бақыла.', 'teal'],
   ['parent', 'users', 'Ата-анаға', 'Балаңның әлеуетін таны, дамуына бағыт беретін қолдау мен ұсыныстар.', 'gold'],
-  ['specialist', 'board', 'Педагогке', 'Әр баланың мүмкіндігін картографиялап, жеке даму бағытын жоспарла.', 'sky'],
+  ['teacher', 'board', 'Педагогке', 'Әр баланың мүмкіндігін картографиялап, жеке даму бағытын жоспарла.', 'sky'],
   ['specialist', 'user-plus', 'Маманға', 'Кәсіби сүйемелдеу, диагностика және бірлескен қолдау жүйесі.', 'violet'],
 ];
 
 function landing() {
   document.title = 'Өрле — Мүмкіндіктер картасы';
   const go = (id) => (e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
-  const links = [['Басты бет', '#/', true], ...AUDIENCE.map(([r, , t]) => [t, '#/login/' + r])];
+  const links = [['Басты бет', '#/', true], ...AUDIENCE.map(([r, , t]) => [t, '#/register/' + r])];
   const menu = h('details', { class: 'lp-menu' }, h('summary', { 'aria-label': 'Мәзір' }, icon('menu')),
-    h('nav', null, links.map(([t, href]) => h('a', { href }, t))));
+    h('nav', null, links.map(([t, href]) => h('a', { href }, t)), h('a', { href: '#/login', class: 'menu-login' }, icon('user'), 'Кіру')));
   fill(root,
     h('div', { class: 'lp' },
       h('header', { class: 'lp-top' },
         brand(),
         h('nav', { class: 'lp-nav', 'aria-label': 'Негізгі мәзір' }, links.map(([t, href, on]) => h('a', { href, class: on ? 'on' : null }, t))),
-        h('div', { class: 'lp-tools' }, a11yButtons(), h('a', { class: 'lp-user', href: '#roles', 'aria-label': 'Кабинетке кіру', onclick: go('roles') }, icon('user')), menu)),
+        h('div', { class: 'lp-tools' }, a11yButtons(), h('a', { class: 'btn ghost lp-login', href: '#/login' }, 'Кіру'), h('a', { class: 'lp-user', href: '#/register', 'aria-label': 'Тіркелу', title: 'Тіркелу' }, icon('user')), menu)),
       h('main', { id: 'main' },
         h('section', { class: 'lp-hero' },
           h('div', { class: 'lp-copy' },
@@ -89,11 +99,12 @@ function landing() {
           h('div', { class: 'lp-art' }, h('img', { src: '/img/hero.jpg', alt: 'Мұғалім, ата-аналар мен балалар мүмкіндіктер картасын бірге қарап отыр', width: 1120, height: 910, fetchpriority: 'high' }))),
         h('section', { class: 'lp-goal', id: 'roles', 'aria-labelledby': 'goal-h' },
           h('h2', { id: 'goal-h', class: 'lp-h2' }, 'Бір мақсат — ортақ қолдау'),
-          h('div', { class: 'lp-cards' }, AUDIENCE.map(([role, ic, title, text, tone]) => h('a', { class: 'lp-card t-' + tone, href: '#/login/' + role },
+          h('div', { class: 'lp-cards' }, AUDIENCE.map(([role, ic, title, text, tone]) => h('a', { class: 'lp-card t-' + tone, href: '#/register/' + role },
             h('span', { class: 'lp-ic' }, icon(ic)),
             h('b', null, title, icon('chevron')),
             h('p', null, text),
-            h('span', { class: 'lp-orn', 'aria-hidden': 'true' }))))),
+            h('span', { class: 'lp-orn', 'aria-hidden': 'true' })))),
+          h('p', { class: 'lp-have' }, 'Аккаунтыңыз бар ма? ', h('a', { href: '#/login' }, 'Кіру'))),
         h('section', { class: 'lp-about', id: 'about', 'aria-labelledby': 'about-h' },
           h('h2', { id: 'about-h', class: 'lp-h2' }, 'Жеке әлеуетті дамыту маршруты'),
           h('ol', { class: 'lp-route' }, app.schema.ROUTE.map((s, i) => h('li', null, h('span', null, i + 1), h('b', null, s.title), h('small', null, s.text)))))),
@@ -108,30 +119,21 @@ function brand(href = '#/') {
     h('span', null, h('b', null, 'ÓRLE'), h('small', null, 'Мүмкіндіктер картасы')));
 }
 
-function loginPage(role) {
-  const r = ROLES[role];
-  const login = input('login', '', { autocomplete: 'username', required: true, autocapitalize: 'none', spellcheck: 'false' });
-  const pw = input('password', '', { type: 'password', autocomplete: 'current-password', required: true });
-  const btn = h('button', { class: 'btn primary big', type: 'submit' }, 'Кіру', icon('arrow-right'));
-  const form = h('form', { class: 'login-card rc-' + role, onsubmit: (e) => {
-    e.preventDefault();
-    busy(btn, async () => {
-      await api('/login', { body: { login: login.value, password: pw.value, role } });
+// Кіру/тіркелу беттерінің жоғарғы жолағы
+function authHeader(other = 'register') {
+  return h('header', { class: 'lp-top' }, brand(),
+    h('div', { class: 'lp-tools' }, a11yButtons(),
+      other === 'login' ? h('a', { class: 'btn ghost', href: '#/login' }, 'Кіру') : h('a', { class: 'btn ghost', href: '#/register' }, 'Тіркелу')));
+}
+function authCtx(other) {
+  return {
+    header: () => authHeader(other),
+    done: async () => {
       app.me = await api('/me');
-      location.hash = '#/';
-      render();
-    });
-  } },
-  h('a', { class: 'back', href: '#/' }, icon('arrow-left'), 'Рөлді өзгерту'),
-  h('span', { class: 'rc-ic' }, icon(r.icon)),
-  h('h1', null, r.title), h('p', { class: 'mut' }, r.sub),
-  field('Логин', login), field('Құпиясөз', pw), btn,
-  h('p', { class: 'mut small' }, role === 'specialist' ? 'Логин мен құпиясөзді мектеп әкімшілігі береді.' : 'Логин мен құпиясөзді мектептің әлеуметтік педагогі береді.'),
-  app.demo?.demo ? h('div', { class: 'demo' }, h('b', null, 'Көрсетуге арналған аккаунттар'),
-    h('div', { class: 'chips' }, app.demo.accounts[role].map((l) => h('button', { type: 'button', class: 'chip', onclick: () => { login.value = l; pw.value = app.demo.password; } }, l))),
-    h('small', null, 'Құпиясөз: ', h('code', null, app.demo.password))) : null);
-  fill(root, h('div', { class: 'login-page' }, h('header', { class: 'land-top' }, brand(), h('div', { class: 'land-tools' }, a11yButtons())), h('main', { id: 'main' }, form)));
-  login.focus();
+      shell = null;
+      if (location.hash === '#/' || location.hash === '') render(); else location.hash = '#/';
+    },
+  };
 }
 
 // ---------- Кабинет қаңқасы ----------

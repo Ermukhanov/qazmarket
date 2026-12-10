@@ -762,3 +762,51 @@ details summary { cursor: pointer; color: var(--accent); font-weight: 600; font-
   .lp-route li > span { grid-row: span 2; }
   .lp-h2::before, .lp-h2::after { flex-basis: 30px; }
 }
+
+/* ================= Кіру және тіркелу ================= */
+.auth-page { min-height: 100vh; background: radial-gradient(900px 500px at 85% -10%, #e3f5f4 0%, transparent 60%), linear-gradient(180deg, var(--cream), #fff 60%, #f5f9f9); color: var(--navy); }
+.auth-page main { display: grid; justify-items: center; padding: clamp(16px, 4vw, 40px) 14px 60px; }
+.auth-card { width: min(100%, 440px); display: grid; gap: 14px; background: #fff; border-radius: 28px; padding: clamp(20px, 4vw, 34px); border: 1px solid color-mix(in srgb, var(--navy) 7%, transparent); box-shadow: 0 30px 70px rgba(15, 45, 77, .1); }
+.auth-card.wide { width: min(100%, 620px); }
+.auth-card h1 { font-size: clamp(1.4rem, 3vw, 1.8rem); }
+.auth-logo { width: 64px; height: 64px; object-fit: contain; justify-self: center; }
+.auth-card > h1, .auth-card > h1 + .mut { text-align: center; }
+.auth-alt { text-align: center; color: var(--mut); }
+.auth-alt a { font-weight: 700; color: var(--brand); }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; background: var(--soft); border-radius: 16px; }
+.seg button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; padding: 6px 8px; border: 0; border-radius: 12px; background: transparent; color: var(--mut); font: 650 .86rem var(--font); cursor: pointer; }
+.seg button .ic { width: 18px; height: 18px; }
+.seg button.on { background: #fff; color: var(--brand); box-shadow: 0 2px 8px rgba(15, 45, 77, .1); }
+.pw-box { position: relative; }
+.pw-box input { padding-right: 48px; }
+.pw-eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 38px; height: 38px; border: 0; border-radius: 10px; background: transparent; color: var(--mut); cursor: pointer; display: grid; place-items: center; }
+.pw-eye.on { color: var(--brand); }
+.grade-row { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; }
+.reg-role-fields { display: grid; gap: 14px; }
+.link-child { border: 1.5px dashed color-mix(in srgb, var(--brand) 35%, var(--line)); border-radius: 18px; padding: 14px; margin: 0; display: grid; gap: 12px; }
+.link-child legend { display: inline-flex; align-items: center; gap: 6px; padding: 0 6px; font-weight: 700; color: var(--brand); }
+.link-body { display: grid; gap: 12px; }
+.code-in { text-transform: uppercase; letter-spacing: .3em; font-weight: 700; font-size: 1.1rem; }
+.consent { display: flex; gap: 10px; align-items: flex-start; font-size: .85rem; color: var(--mut); }
+.consent input { width: 20px; height: 20px; min-height: 0; margin-top: 2px; flex: none; accent-color: var(--brand); }
+.pending-ic { justify-self: center; display: grid; place-items: center; width: 72px; height: 72px; border-radius: 22px; background: var(--sun-soft); color: #b57a10; }
+.pending-ic .ic { width: 36px; height: 36px; }
+.demo summary { cursor: pointer; display: flex; align-items: center; gap: 6px; font-weight: 650; }
+.lp-have { text-align: center; margin-top: 18px; color: var(--mut); }
+.lp-have a { font-weight: 700; color: var(--brand); }
+.lp-login { min-height: 44px; }
+.menu-login { display: flex !important; align-items: center; gap: 8px; color: var(--brand) !important; border-top: 1px solid var(--line); margin-top: 4px; }
+.invite-card .invite-code { display: flex; gap: 8px; justify-content: center; margin: 10px 0 14px; }
+.invite-code span { display: grid; place-items: center; width: 42px; height: 52px; border-radius: 12px; background: var(--brand-soft); color: var(--brand); font-weight: 800; font-size: 1.4rem; }
+.invite-card .row { justify-content: center; }
+.row.wrap { flex-wrap: wrap; }
+.staff-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.staff-row > span { display: grid; flex: 1 1 200px; }
+@media (max-width: 760px) {
+  .lp-login { display: none; }
+  .seg { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
+  .auth-card .grid-2 { grid-template-columns: 1fr; }
+  .invite-code span { width: 36px; height: 46px; font-size: 1.2rem; }
+}
+.staff-row > :first-child { flex: none; }
+.code-in::placeholder { letter-spacing: normal; text-transform: none; font-weight: 400; font-size: 1rem; }

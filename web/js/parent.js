@@ -2,6 +2,7 @@
 import { h, fill, icon, api, toast, busy, field, input, textarea, select, when, dateOnly, empty } from './ui.js';
 import { app } from './state.js';
 import { avatar, devMap, trajectory, mapData, routeStepper, thread, pageHead, galleryPage, aiPage, authorLabel, subName, hub, onboarding, groupCard } from './parts.js';
+import { linkChildForm, inviteCard } from './auth.js';
 
 const GROUPS = {
   child: { title: 'Балам', sub: 'Баланың өзі толтырған парақшасы және даму динамикасы.', tabs: [['about', 'Балам туралы', 'user'], ['dynamics', 'Даму динамикасы', 'chart']] },
@@ -22,7 +23,10 @@ export async function parentView(root, route) {
   if (page === 'gallery') return galleryPage(root);
   if (page === 'settings') return settings(root);
   const id = childId();
-  if (!id) return fill(root, pageHead('Менің балам'), h('section', { class: 'card' }, empty('Аккаунтыңызға бала әлі байланыстырылмаған. Мектептің әлеуметтік педагогіне хабарласыңыз.', 'user')));
+  if (!id) return fill(root, pageHead('Сәлеметсіз бе!', 'Балаңыздың дамуын көру үшін алдымен оны аккаунтыңызға қосыңыз.'),
+    linkChildForm(() => parentView(root, route)),
+    h('section', { class: 'card' }, h('h3', null, icon('info'), 'Шақыру кодын қайдан табамын?'),
+      h('p', { class: 'mut' }, 'Балаңыз «Өрле»-ге кіріп, басты бетіндегі «Ата-анаңды шақыр» бөлімінен 6 таңбалы кодты немесе WhatsApp сілтемесін жібереді. Бала әлі тіркелмесе — алдымен оны оқушы ретінде тіркеңіз.')));
   if (page === 'ai') return aiPage(root, { studentId: id });
   const data = await api('/student/' + id);
   const reload = () => parentView(root, route);
@@ -157,8 +161,11 @@ export function settings(root) {
   const toggle = (cls, el) => el.addEventListener('change', () => { document.documentElement.classList.toggle(cls, el.checked); localStorage.setItem('mk_' + cls, el.checked ? '1' : ''); });
   toggle('big', big); toggle('calm', calm);
   fill(root, pageHead('Жеке баптаулар', 'Жеке деректер, құпиясөз және қолжетімділік параметрлері.'),
-    h('section', { class: 'card' }, h('h3', null, 'Жеке деректер'), h('dl', { class: 'kv' }, h('dt', null, 'Аты-жөні'), h('dd', null, app.me.name), h('dt', null, 'Логин'), h('dd', null, app.me.login),
+    h('section', { class: 'card' }, h('h3', null, 'Жеке деректер'), h('dl', { class: 'kv' }, h('dt', null, 'Аты-жөні'), h('dd', null, app.me.name), h('dt', null, 'Электрондық пошта'), h('dd', null, app.me.email),
+      app.me.school ? [h('dt', null, 'Мектеп'), h('dd', null, app.me.school)] : null,
       app.me.children?.length ? [h('dt', null, 'Балаларым'), h('dd', null, app.me.children.map((c) => c.name).join(', '))] : null)),
+    app.me.role === 'parent' ? linkChildForm(() => settings(root)) : null,
+    app.me.role === 'student' ? inviteCard() : null,
     h('section', { class: 'card' }, h('h3', null, 'Қолжетімділік'),
       h('label', { class: 'switch' }, big, h('span', null, 'Ірі қаріп')),
       h('label', { class: 'switch' }, calm, h('span', null, 'Тыныш режим (анимациясыз, жұмсақ түстер)'))),

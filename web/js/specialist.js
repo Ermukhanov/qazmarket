@@ -1,5 +1,5 @@
 // 2-профиль: МАМАН — «Даму және қолдау орталығы» (әлеуметтік педагог, педагог-психолог, пән мұғалімі)
-import { h, fill, icon, api, toast, busy, modal, field, input, textarea, select, formData, when, dateOnly, empty } from './ui.js';
+import { h, fill, icon, api, toast, busy, modal, field, input, textarea, select, formData, when, dateOnly, empty , firstName } from './ui.js';
 import { app } from './state.js';
 import { avatar, devMap, trajectory, mapData, routeStepper, thread, pageHead, galleryPage, aiPage, authorLabel, subName, hub, onboarding } from './parts.js';
 import { settings } from './parent.js';
@@ -30,8 +30,8 @@ export async function specialistView(root, route) {
   }
   if (page === 'analytics' || page === 'audit') {
     const tab = page === 'audit' ? 'audit' : (route[1] || 'stats');
-    const body = hub(root, { title: 'Аналитика', sub: 'Топтық көрсеткіштер және өзгерістер журналы.', base: 'analytics', active: tab, tabs: [['stats', 'Даму аналитикасы', 'chart'], ['audit', 'Өзгерістер журналы', 'shield']] });
-    return tab === 'audit' ? auditPage(body) : analyticsPage(body);
+    const body = hub(root, { title: 'Аналитика', sub: 'Топтық көрсеткіштер және өзгерістер журналы.', base: 'analytics', active: tab, tabs: [['stats', 'Даму аналитикасы', 'chart'], ['team', 'Мамандар', 'users'], ['audit', 'Өзгерістер журналы', 'shield']] });
+    return tab === 'audit' ? auditPage(body) : tab === 'team' ? staffPage(body) : analyticsPage(body);
   }
   return home(root);
 }
@@ -48,8 +48,9 @@ async function home(root) {
   const active = stats.goals.find((g) => g.status === 'active')?.n || 0;
   fill(root,
     h('section', { class: 'hello' }, avatar(app.me.name, 'violet', 56),
-      h('div', null, h('h1', { tabindex: '-1' }, 'Қош келдіңіз, ' + app.me.name.split(' ')[0] + '!'), h('p', { class: 'mut' }, subName(app.me.sub) + ' · ' + info.tag))),
+      h('div', null, h('h1', { tabindex: '-1' }, 'Қош келдіңіз, ' + firstName(app.me.name) + '!'), h('p', { class: 'mut' }, subName(app.me.sub) + ' · ' + info.tag))),
     goalBanner(),
+    app.me.pending_staff ? h('a', { class: 'next-card', href: '#/analytics/team' }, h('span', { class: 'next-ic' }, icon('user-plus')), h('span', null, h('small', null, 'Жаңа маман'), h('b', null, app.me.pending_staff + ' маман растауды күтуде'), h('span', { class: 'mut' }, 'Әріптесіңізді танысаңыз — растаңыз.')), icon('arrow-right')) : null,
     onboarding('specialist', [['Оқушы қосып, ата-анасына аккаунт ашыңыз', '#/students'], ['Оқушы картасынан оның жазғанын қараңыз', students[0] ? '#/student/' + students[0].id + '/filled' : '#/students'], ['Даму картасына бағалау енгізіңіз', students[0] ? '#/student/' + students[0].id + '/growth' : '#/students']]),
     h('div', { class: 'stats' },
       stat('users', students.length, 'Оқушылар', '#/students'),
@@ -348,6 +349,23 @@ async function analyticsPage(root) {
     h('div', { class: 'grid-2' },
       h('section', { class: 'card' }, h('h3', null, 'Көңіл күй (соңғы 14 күн)'), a.moods.length ? h('div', { class: 'bars' }, [5, 4, 3, 2, 1].map((v) => h('div', { class: 'bar-row' }, h('span', { class: 'li' }, icon('mood-' + v), M[v]), h('div', { class: 'bar mood' + v }, h('i', { style: { width: Math.round(n(a.moods, 'mood', v) / moodTotal * 100) + '%' } })), h('b', null, n(a.moods, 'mood', v))))) : empty('Дерек жоқ.', 'smile')),
       h('section', { class: 'card' }, h('h3', null, 'Маршрут кезеңдері'), h('div', { class: 'bars' }, app.schema.ROUTE.map((r, i) => h('div', { class: 'bar-row' }, h('span', null, (i + 1) + '. ' + r.title), h('div', { class: 'bar' }, h('i', { style: { width: Math.round(n(a.route, 'stage', i + 1) / Math.max(1, a.students) * 100) + '%' } })), h('b', null, n(a.route, 'stage', i + 1))))))));
+}
+
+async function staffPage(root) {
+  const list = await api('/staff');
+  const reload = async () => { app.me = await api('/me'); staffPage(root); };
+  const pending = list.filter((x) => x.status === 'pending');
+  const active = list.filter((x) => x.status === 'active');
+  const who = (x) => h('span', null, h('b', null, x.name), h('small', { class: 'mut' }, subName(x.sub) + (x.subject ? ' · ' + x.subject : '') + ' · ' + x.email));
+  fill(root, pageHead('Мектеп мамандары', (app.me.school || '') + ' — платформадағы әріптестеріңіз.'),
+    h('section', { class: 'card' }, h('h3', null, icon('user-plus'), 'Растауды күтуде'),
+      pending.length ? h('ul', { class: 'list' }, pending.map((x) => h('li', { class: 'staff-row' }, avatar(x.name, 'sky', 40), who(x),
+        h('div', { class: 'row' },
+          h('button', { class: 'btn primary small', type: 'button', onclick: (e) => busy(e.currentTarget, async () => { await api(`/staff/${x.id}/approve`, { body: {} }); toast(x.name + ' расталды'); reload(); }) }, icon('check'), 'Растау'),
+          h('button', { class: 'btn ghost small danger', type: 'button', onclick: (e) => { if (confirm(x.name + ' өтінішін қабылдамау керек пе?')) busy(e.currentTarget, async () => { await api(`/staff/${x.id}`, { method: 'DELETE' }); toast('Өтініш қабылданбады'); reload(); }); } }, icon('x'), 'Қабылдамау'))))) : empty('Жаңа өтініш жоқ.', 'check'),
+      h('p', { class: 'note' }, icon('shield'), 'Тек өзіңіз танитын әріптесті растаңыз: расталған маман мектептің барлық оқушысының деректерін көреді.')),
+    h('section', { class: 'card' }, h('h3', null, icon('users'), 'Белсенді мамандар'),
+      h('ul', { class: 'list' }, active.map((x) => h('li', { class: 'staff-row' }, avatar(x.name, 'violet', 40), who(x))))));
 }
 
 async function auditPage(root) {
