@@ -63,7 +63,7 @@ function createTTS(cacheDir) {
   function synth(text) {
     const key = crypto.createHash('sha1').update(SPEAKER + '|' + text).digest('hex');
     const file = path.join(cacheDir, key + '.wav');
-    if (fs.existsSync(file)) return Promise.resolve(file);
+    if (fs.existsSync(file) && fs.statSync(file).size > 44) return Promise.resolve(file);
     if (pending.has(key)) return pending.get(key);
     const p = new Promise((resolve, reject) => {
       queue.push({ text, file, tmp: file + '.' + process.pid + '.tmp.wav', resolve, reject });
@@ -81,10 +81,11 @@ function createTTS(cacheDir) {
   async function sample(voice, text) {
     if (!/^kk_KZ-[a-z]+-[a-z_]+$/.test(voice) || !fs.existsSync(modelPath(voice))) throw new Error('no voice');
     const file = path.join(cacheDir, 'sample-' + voice + '-' + crypto.createHash('sha1').update(text).digest('hex').slice(0, 10) + '.wav');
-    if (fs.existsSync(file)) return { file, ms: 0 };
+    if (fs.existsSync(file) && fs.statSync(file).size > 44) return { file, ms: 0 };
     testers[voice] ||= worker(modelPath(voice));
     const t = Date.now();
     await testers[voice].run(text, file);
+    if (fs.statSync(file).size <= 44) throw new Error('empty audio');
     return { file, ms: Date.now() - t };
   }
 
